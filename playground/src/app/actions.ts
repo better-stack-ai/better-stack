@@ -175,7 +175,11 @@ export async function generateProject(
 	);
 
 	return {
-		files: plan.files,
+		// The playground supplies its own layout without the CLI navbar or its shadcn controls.
+		files: plan.files.filter(
+			(file) =>
+				!/(?:^|\/)components\/(?:navbar|mode-toggle)\.tsx$/.test(file.path),
+		),
 		routes,
 		cssImports: plan.cssImports,
 		extraPackages: plan.extraPackages,

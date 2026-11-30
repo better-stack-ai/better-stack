@@ -1,3 +1,4 @@
+import { TESTED_INSTALLATION_SET } from "../../../packages/cli/src/utils/installation-set";
 import type { FileWritePlanItem, Framework } from "@btst/codegen/meta";
 import type { SeedRouteFile } from "@btst/codegen/meta";
 
@@ -6,6 +7,10 @@ export interface ProjectFile {
 }
 
 export type ProjectFiles = Record<string, ProjectFile>;
+
+// Scope the CSS loader to the framework process. WebContainer package installers
+// run from a temporary directory and cannot resolve a project-relative NODE_OPTIONS loader.
+const nodeWithCssLoader = "node --experimental-loader ./css-noop-loader.mjs";
 
 /**
  * Build the complete StackBlitz project file tree for Next.js.
@@ -25,7 +30,8 @@ function buildNextjsProjectFiles(
 ): ProjectFiles {
 	const cssImportLines = cssImports.map((c) => `@import "${c}";`).join("\n");
 	const baseDependencies: Record<string, string> = {
-		"@btst/stack": "6.0.0",
+		"@btst/stack": TESTED_INSTALLATION_SET["@btst/stack"],
+		sonner: "2.0.7",
 		"@btst/adapter-memory": "3.0.1",
 		"better-auth": "1.7.14",
 		"@better-auth/core": "1.7.14",
@@ -33,7 +39,7 @@ function buildNextjsProjectFiles(
 		"@btst/yar": "1.3.2",
 		"@tanstack/react-query": "5.105.0",
 		"@tanstack/query-core": "5.105.0",
-		next: "16.4.3",
+		next: "16.4.6",
 		react: "19.3.1",
 		"react-dom": "19.3.1",
 		"tw-animate-css": "latest",
@@ -68,9 +74,9 @@ function buildNextjsProjectFiles(
 						// When seeds are enabled, seed-runner.mjs starts in background and
 						// polls the dev server until ready, then calls /api/seed-* routes.
 						dev: seedRunnerScript
-							? "node copy-stack-src.mjs; node seed-runner.mjs & next dev"
-							: "node copy-stack-src.mjs && next dev",
-						build: "node copy-stack-src.mjs && next build",
+							? "node copy-stack-src.mjs; node seed-runner.mjs & next dev --webpack"
+							: "node copy-stack-src.mjs && next dev --webpack",
+						build: "node copy-stack-src.mjs && next build --webpack",
 						start: "next start",
 					},
 					dependencies,
@@ -435,7 +441,8 @@ function buildReactRouterProjectFiles(
 		"better-auth": "1.7.14",
 		"@better-auth/core": "1.7.14",
 		"@better-auth/utils": "0.5.1",
-		"@btst/stack": "6.0.0",
+		"@btst/stack": TESTED_INSTALLATION_SET["@btst/stack"],
+		sonner: "2.0.7",
 		"@btst/yar": "1.3.2",
 		"@react-router/node": "8.5.1",
 		"@react-router/serve": "8.5.1",
@@ -464,10 +471,9 @@ function buildReactRouterProjectFiles(
 					type: "module",
 					scripts: {
 						dev: seedRunnerScript
-							? "node copy-stack-src.mjs; node seed-runner.mjs & NODE_OPTIONS='--experimental-loader ./css-noop-loader.mjs' react-router dev"
-							: "node copy-stack-src.mjs && NODE_OPTIONS='--experimental-loader ./css-noop-loader.mjs' react-router dev",
-						build:
-							"node copy-stack-src.mjs && NODE_OPTIONS='--experimental-loader ./css-noop-loader.mjs' react-router build",
+							? `node copy-stack-src.mjs; node seed-runner.mjs & ${nodeWithCssLoader} node_modules/@react-router/dev/bin.cjs dev`
+							: `node copy-stack-src.mjs && ${nodeWithCssLoader} node_modules/@react-router/dev/bin.cjs dev`,
+						build: `node copy-stack-src.mjs && ${nodeWithCssLoader} node_modules/@react-router/dev/bin.cjs build`,
 						start: "react-router-serve ./build/server/index.js",
 					},
 					dependencies,
@@ -525,7 +531,7 @@ for (const name of Object.keys(manifest.dependencies || {})) {
 		// highlight.js) reach Node's native loader and fail. This custom loader
 		// intercepts .css imports from node_modules only — project-local CSS files
 		// (app.css, globals.css) are left alone so Vite can deliver them to the browser.
-		// Activated via NODE_OPTIONS='--experimental-loader ./css-noop-loader.mjs'.
+		// The generated dev and build scripts load it in the framework process.
 		"css-noop-loader.mjs": {
 			content: `export async function load(url, context, nextLoad) {
   if (/\\.css(\\?.*)?$/.test(url) && url.includes('/node_modules/')) {
@@ -780,15 +786,14 @@ function buildTanstackProjectFiles(
 		"better-auth": "1.7.14",
 		"@better-auth/core": "1.7.14",
 		"@better-auth/utils": "0.5.1",
-		"@btst/stack": "6.0.0",
+		"@btst/stack": TESTED_INSTALLATION_SET["@btst/stack"],
+		sonner: "2.0.7",
 		"@btst/yar": "1.3.2",
-		"@tailwindcss/postcss": "4.3.3",
 		"@tanstack/react-query": "5.105.0",
 		"@tanstack/query-core": "5.105.0",
 		"@tanstack/react-router": "1.170.46",
 		"@tanstack/react-router-ssr-query": "1.167.3",
 		"@tanstack/react-start": "1.169.4",
-		postcss: "8.5.32",
 		react: "19.3.1",
 		"react-dom": "19.3.1",
 		tailwindcss: "4.3.3",
@@ -813,15 +818,14 @@ function buildTanstackProjectFiles(
 					type: "module",
 					scripts: {
 						dev: seedRunnerScript
-							? "node copy-stack-src.mjs; node seed-runner.mjs & NODE_OPTIONS='--experimental-loader ./css-noop-loader.mjs' vite dev"
-							: "node copy-stack-src.mjs && NODE_OPTIONS='--experimental-loader ./css-noop-loader.mjs' vite dev",
-						build:
-							"node copy-stack-src.mjs && NODE_OPTIONS='--experimental-loader ./css-noop-loader.mjs' vite build",
-						start:
-							"NODE_OPTIONS='--experimental-loader ./css-noop-loader.mjs' node server.mjs",
+							? `node copy-stack-src.mjs; node seed-runner.mjs & ${nodeWithCssLoader} node_modules/vite/bin/vite.js dev`
+							: `node copy-stack-src.mjs && ${nodeWithCssLoader} node_modules/vite/bin/vite.js dev`,
+						build: `node copy-stack-src.mjs && ${nodeWithCssLoader} node_modules/vite/bin/vite.js build`,
+						start: `${nodeWithCssLoader} server.mjs`,
 					},
 					dependencies,
 					devDependencies: {
+						"@tailwindcss/vite": "4.3.3",
 						"@tanstack/router-cli": "1.167.46",
 						"@types/node": "^22",
 						"@types/react": "19.3.0",
@@ -880,49 +884,38 @@ for (const name of Object.keys(manifest.dependencies || {})) {
 
 		"vite.config.ts": {
 			content: `import { defineConfig } from "vite"
+import { fileURLToPath } from "node:url"
 import tsConfigPaths from "vite-tsconfig-paths"
+import tailwindcss from "@tailwindcss/vite"
 import { tanstackStart } from "@tanstack/react-start/plugin/vite"
 import viteReact from "@vitejs/plugin-react"
 ${seedPluginCode ? `\nconst btstSeedPlugin = ${seedPluginCode}\n` : ""}
+// WebContainers lose TanStack's request context across native async/await.
+const webcontainer = Boolean(process.versions.webcontainer)
+
 export default defineConfig({
+  resolve: {
+    alias: webcontainer ? {
+      "@/lib/stack-client.origins": fileURLToPath(new URL("./src/lib/webcontainer-origins.ts", import.meta.url)),
+    } : {},
+  },
   server: { port: 3000 },
   plugins: [
     tsConfigPaths(),
+    tailwindcss(),
     tanstackStart(),
-    viteReact(),
-    {
-      // WebContainers: Node's ESM loader cannot handle .css imports inside SSR
-      // bundles (ERR_UNKNOWN_FILE_EXTENSION). Return an empty module for every
-      // .css file during SSR so the import is a no-op rather than a crash.
-      name: "ssr-ignore-css",
-      enforce: "pre",
-      load(id, options) {
-        if (options?.ssr && /\\.css(\\?.*)?$/.test(id)) {
-          return { code: "" }
-        }
-      },
-    },${seedPluginCode ? "\n    btstSeedPlugin," : ""}
+    viteReact(),${seedPluginCode ? "\n    btstSeedPlugin," : ""}
   ],
   ssr: {
-    // Bundle @btst/* and highlight.js through Vite so the plugin above can
-    // intercept their .css imports before they reach Node's ESM loader.
     noExternal: ["@btst", "highlight.js", "lucide-react"],
   },
   define: {
+    "import.meta.env.VITE_BTST_WEBCONTAINER": JSON.stringify(webcontainer),
     "import.meta.env.VITE_BASE_URL": JSON.stringify("http://localhost:3000"),
     // No OPENAI_API_KEY in WebContainers — banner will prompt users to add it.
     "import.meta.env.VITE_HAS_OPENAI_KEY": JSON.stringify(""),
   },
 })
-`,
-		},
-
-		"postcss.config.mjs": {
-			content: `export default {
-  plugins: {
-    '@tailwindcss/postcss': {},
-  },
-}
 `,
 		},
 
@@ -987,6 +980,14 @@ serve({
 `,
 		},
 
+		"src/lib/webcontainer-origins.ts": {
+			content: `// The browser preview and its in-memory API share one origin.
+export function getTrustedClientOrigins() {
+  return { apiOrigin: window.location.origin, siteOrigin: window.location.origin }
+}
+`,
+		},
+
 		"src/router.tsx": {
 			content: `import { createRouter } from "@tanstack/react-router"
 import { routeTree } from "./routeTree.gen"
@@ -1017,6 +1018,7 @@ export function getRouter() {
     routeTree,
     scrollRestoration: true,
     defaultPreload: false,
+    defaultPendingComponent: () => <p role="status">Loading…</p>,
     context: { queryClient },
     notFoundMode: "root",
   })
@@ -1035,7 +1037,7 @@ declare module "@tanstack/react-router" {
 		},
 
 		"src/routes/__root.tsx": {
-			content: `import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from "@tanstack/react-router"
+			content: `import { createRootRouteWithContext, HeadContent, Scripts } from "@tanstack/react-router"
 import globalsCss from "@/styles/globals.css?url"
 import type { MyRouterContext } from "@/router"
 ${hasAiChat ? `import { PageAIContextProvider } from "@btst/stack/page-context"\n` : ""}
@@ -1044,10 +1046,11 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
     meta: [{ charSet: "utf-8" }, { name: "viewport", content: "width=device-width, initial-scale=1" }],
     links: [{ rel: "stylesheet", href: globalsCss }],
   }),
-  component: RootComponent,
+  ssr: !import.meta.env.VITE_BTST_WEBCONTAINER,
+  shellComponent: RootShell,
 })
 
-function RootComponent() {
+function RootShell({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -1057,9 +1060,9 @@ function RootComponent() {
         ${
 					hasAiChat
 						? `<PageAIContextProvider>
-          <Outlet />
+          {children}
         </PageAIContextProvider>`
-						: `<Outlet />`
+						: `{children}`
 				}
         <Scripts />
       </body>
