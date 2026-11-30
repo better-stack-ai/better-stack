@@ -21,6 +21,7 @@ interface StackBlitzEmbedProps {
 	extraPackages: string[];
 	extraPackageVersions: Record<string, string>;
 	hasAiChat?: boolean;
+	initialPage: string;
 	previewPath?: string | null;
 	extraButtons?: React.ReactNode;
 	seedRouteFiles?: SeedRouteFile[];
@@ -38,6 +39,7 @@ export function StackBlitzEmbed({
 	extraPackages,
 	extraPackageVersions,
 	hasAiChat = false,
+	initialPage,
 	previewPath,
 	extraButtons,
 	seedRouteFiles = EMPTY_SEED_FILES,
@@ -63,6 +65,7 @@ export function StackBlitzEmbed({
 			files: toSdkFiles(
 				buildProjectFiles(
 					framework,
+					initialPage,
 					generatedFiles,
 					cssImports,
 					extraPackages,
@@ -137,6 +140,7 @@ export function StackBlitzEmbed({
 		};
 	}, [
 		framework,
+		initialPage,
 		generatedFiles,
 		cssImports,
 		extraPackages,

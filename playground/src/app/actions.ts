@@ -18,6 +18,7 @@ import {
 export interface GenerateResult {
 	files: FileWritePlanItem[];
 	routes: string[];
+	initialPage: string;
 	cssImports: string[];
 	extraPackages: string[];
 	extraPackageVersions: Record<string, string>;
@@ -181,6 +182,9 @@ export async function generateProject(
 				!/(?:^|\/)components\/(?:navbar|mode-toggle)\.tsx$/.test(file.path),
 		),
 		routes,
+		initialPage:
+			routes.find((route) => route.startsWith("/pages/")) ??
+			"/pages/route-docs",
 		cssImports: plan.cssImports,
 		extraPackages: plan.extraPackages,
 		extraPackageVersions: plan.extraPackageVersions ?? {},

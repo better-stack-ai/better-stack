@@ -24,6 +24,7 @@ for (const plugin of selections) {
 	const plan = await generateProject([plugin], framework, [plugin]);
 	const files = buildProjectFiles(
 		framework,
+		plan.initialPage,
 		plan.files,
 		plan.cssImports,
 		plan.extraPackages,

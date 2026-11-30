@@ -8,13 +8,8 @@ import {
 	parseAsString,
 	parseAsStringEnum,
 } from "nuqs";
-import type {
-	PluginMeta,
-	PluginKey,
-	FileWritePlanItem,
-	Framework,
-} from "@btst/codegen/meta";
-import { generateProject } from "@/app/actions";
+import type { PluginMeta, PluginKey, Framework } from "@btst/codegen/meta";
+import { generateProject, type GenerateResult } from "@/app/actions";
 import {
 	getEffectivePlugins,
 	PLAYGROUND_UNSUPPORTED_PLUGINS,
@@ -32,7 +27,6 @@ import {
 	CardContent,
 } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import type { SeedRouteFile } from "@btst/codegen/meta";
 
 interface PlaygroundClientProps {
 	plugins: readonly PluginMeta[];
@@ -40,18 +34,6 @@ interface PlaygroundClientProps {
 }
 
 type View = "configure" | "preview";
-
-interface GeneratedState {
-	files: FileWritePlanItem[];
-	routes: string[];
-	cssImports: string[];
-	extraPackages: string[];
-	extraPackageVersions: Record<string, string>;
-	hasAiChat: boolean;
-	seedRouteFiles: SeedRouteFile[];
-	seedRunnerScript: string | null;
-	seedPluginCode: string | null;
-}
 
 const FRAMEWORKS: { key: Framework; label: string; devServer: string }[] = [
 	{ key: "nextjs", label: "Next.js", devServer: "next dev" },
@@ -88,7 +70,7 @@ export function PlaygroundClient({
 		"view",
 		parseAsStringEnum<View>(["configure", "preview"]).withDefault("configure"),
 	);
-	const [generated, setGenerated] = useState<GeneratedState | null>(null);
+	const [generated, setGenerated] = useState<GenerateResult | null>(null);
 	const [activePreviewRoute, setActivePreviewRoute] = useState<string | null>(
 		null,
 	);
@@ -141,10 +123,7 @@ export function PlaygroundClient({
 			const result = await generateProject(selected, framework, seededPlugins);
 			track("playground_project_generated", { framework, source: "button" });
 			setGenerated(result);
-			const firstPageRoute = result.routes.find((route) =>
-				route.startsWith("/pages/"),
-			);
-			setActivePreviewRoute(firstPageRoute ?? null);
+			setActivePreviewRoute(result.initialPage);
 			setView("preview");
 		});
 	}, [selected, framework, seededPlugins]);
@@ -173,10 +152,7 @@ export function PlaygroundClient({
 					source: "shared_url",
 				});
 				setGenerated(result);
-				const firstPageRoute = result.routes.find((route) =>
-					route.startsWith("/pages/"),
-				);
-				setActivePreviewRoute((prev) => prev ?? firstPageRoute ?? null);
+				setActivePreviewRoute((prev) => prev ?? result.initialPage);
 			});
 		}
 		// Only run on mount — selected/framework come from the URL and are stable at this point
@@ -398,6 +374,7 @@ export function PlaygroundClient({
 								extraPackages={generated.extraPackages}
 								extraPackageVersions={generated.extraPackageVersions}
 								hasAiChat={generated.hasAiChat}
+								initialPage={generated.initialPage}
 								previewPath={activePreviewRoute}
 								seedRouteFiles={generated.seedRouteFiles}
 								seedRunnerScript={generated.seedRunnerScript}
