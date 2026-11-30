@@ -74,6 +74,11 @@ jobs:
       - name: Build workspace
         run: pnpm -w build
 
+      - name: Build generated playground projects
+        env:
+          OPENAI_API_KEY: ""
+        run: pnpm -F e2e exec tsx --tsconfig ../playground/tsconfig.json playground-build.mts ${{ matrix.framework }}
+
       # Creates codegen-projects/${{ matrix.framework }}/ from scratch:
       #   1. shadcn init (framework + Nova preset)
       #   2. btst init (all plugins, memory adapter)

@@ -114,6 +114,11 @@ while IFS= read -r -d '' src_file; do
 done < <(find "$FILES_DIR" -type f -print0)
 success "$FILE_COUNT files copied"
 
+# Scan the fixture's app and the plugins' declared CSS sources. Scanning the
+# project root follows pnpm workspace links into transitive dependencies.
+sed -i 's|^@import "tailwindcss";$|@import "tailwindcss" source(".");|' "$DEST/app/app.css"
+grep -Fq '@import "tailwindcss" source(".");' "$DEST/app/app.css" || die "Failed to scope Tailwind to app/"
+
 # ── Step 6: Patch package.json ────────────────────────────────────────────────
 
 step "Patching package.json"

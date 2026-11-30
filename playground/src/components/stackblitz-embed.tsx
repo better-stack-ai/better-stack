@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useCallback } from "react";
+import { useEffect, useRef, useCallback, useState } from "react";
 import { track } from "@vercel/analytics";
-import type { EmbedOptions, Project } from "@stackblitz/sdk";
+import type { EmbedOptions, Project, VM } from "@stackblitz/sdk";
 import type { FileWritePlanItem, Framework } from "@btst/codegen/meta";
 import { buildProjectFiles, toSdkFiles } from "@/lib/stackblitz-template";
 import type { SeedRouteFile } from "@btst/codegen/meta";
@@ -21,6 +21,7 @@ interface StackBlitzEmbedProps {
 	extraPackages: string[];
 	extraPackageVersions: Record<string, string>;
 	hasAiChat?: boolean;
+	initialPage: string;
 	previewPath?: string | null;
 	extraButtons?: React.ReactNode;
 	seedRouteFiles?: SeedRouteFile[];
@@ -29,6 +30,7 @@ interface StackBlitzEmbedProps {
 }
 
 const EMBED_HEIGHT = 700;
+const EMPTY_SEED_FILES: SeedRouteFile[] = [];
 
 export function StackBlitzEmbed({
 	framework = "nextjs",
@@ -37,20 +39,16 @@ export function StackBlitzEmbed({
 	extraPackages,
 	extraPackageVersions,
 	hasAiChat = false,
+	initialPage,
 	previewPath,
 	extraButtons,
-	seedRouteFiles = [],
+	seedRouteFiles = EMPTY_SEED_FILES,
 	seedRunnerScript = null,
 	seedPluginCode = null,
 }: StackBlitzEmbedProps) {
 	const containerRef = useRef<HTMLDivElement>(null);
 	const projectRef = useRef<Project | null>(null);
-	const vmRef = useRef<import("@stackblitz/sdk").VM | null>(null);
-	const previewPathRef = useRef<string | null | undefined>(previewPath);
-
-	useEffect(() => {
-		previewPathRef.current = previewPath;
-	}, [previewPath]);
+	const [vm, setVm] = useState<VM | null>(null);
 
 	useEffect(() => {
 		const container = containerRef.current;
@@ -67,6 +65,7 @@ export function StackBlitzEmbed({
 			files: toSdkFiles(
 				buildProjectFiles(
 					framework,
+					initialPage,
 					generatedFiles,
 					cssImports,
 					extraPackages,
@@ -83,6 +82,7 @@ export function StackBlitzEmbed({
 
 		const embedOptions: EmbedOptions = {
 			height: EMBED_HEIGHT,
+			crossOriginIsolated: true,
 			openFile,
 			terminalHeight: 30,
 			theme: "dark",
@@ -117,88 +117,8 @@ export function StackBlitzEmbed({
 					.embedProject(target, project, embedOptions)
 					.then((vm) => {
 						if (cancelled) return;
-						vmRef.current = vm;
+						setVm(vm);
 						track("playground_embed_connected", { framework });
-						log(
-							"VM connected ✓ — WebContainers booting, starting diagnostics...",
-						);
-						if (previewPathRef.current) {
-							vm.preview
-								.setUrl(previewPathRef.current)
-								.then(() =>
-									log(
-										"Applied initial preview path request:",
-										previewPathRef.current,
-									),
-								)
-								.catch((e) => log("Initial preview path set failed:", e));
-						}
-
-						// Snapshot deps to confirm package.json was parsed correctly.
-						vm.getDependencies()
-							.then((deps) => log("Resolved dependencies:", deps))
-							.catch((e) => log("getDependencies failed:", e));
-
-						// Poll preview URL until the dev server is up (or we give up).
-						// NOTE: SDK_GET_PREVIEW_URL_FAILURE is thrown when COEP prevents the
-						// SDK from reading the cross-origin preview iframe URL. This does NOT
-						// mean the VM died — continue polling through it.
-						let attempts = 0;
-						const maxAttempts = 60; // 5 min — Next.js install takes a while
-						const pollInterval = setInterval(async () => {
-							if (cancelled) {
-								clearInterval(pollInterval);
-								return;
-							}
-							attempts++;
-							try {
-								const url = await vm.preview.getUrl();
-								log(
-									`Preview poll #${attempts}: url=${url ?? "null (server not ready yet)"}`,
-								);
-								if (url) {
-									clearInterval(pollInterval);
-									log("Dev server is up ✓", { url });
-								} else if (attempts >= maxAttempts) {
-									clearInterval(pollInterval);
-									log(
-										`Dev server never came up after ${maxAttempts} polls — likely crashed.`,
-									);
-									vm.getFsSnapshot()
-										.then((files) => {
-											const paths = Object.keys(files ?? {});
-											log("FS snapshot on crash:", {
-												totalFiles: paths.length,
-												hasNodeModules: paths.some((p) =>
-													p.startsWith("node_modules/"),
-												),
-												hasOutputDir: paths.some(
-													(p) =>
-														p.startsWith(".next/") ||
-														p.startsWith(".output/") ||
-														p.startsWith("build/"),
-												),
-												samplePaths: paths.slice(0, 20),
-											});
-										})
-										.catch((e) => log("getFsSnapshot failed:", e));
-								}
-							} catch (e: unknown) {
-								const msg = e instanceof Error ? e.message : String(e);
-								if (msg.includes("SDK_GET_PREVIEW_URL_FAILURE")) {
-									// COEP restricts reading cross-origin preview URL — VM is alive.
-									log(
-										`Preview poll #${attempts}: COEP blocks preview URL read (VM still alive)`,
-									);
-								} else {
-									clearInterval(pollInterval);
-									log(
-										"Preview poll threw unexpected error — VM may have died:",
-										e,
-									);
-								}
-							}
-						}, 5_000);
 					})
 					.catch((err: unknown) => {
 						if (cancelled) return;
@@ -214,12 +134,13 @@ export function StackBlitzEmbed({
 
 		return () => {
 			cancelled = true;
-			vmRef.current = null;
+			setVm(null);
 			container.innerHTML = "";
 			log("Embed unmounted / deps changed — cleaned up.");
 		};
 	}, [
 		framework,
+		initialPage,
 		generatedFiles,
 		cssImports,
 		extraPackages,
@@ -231,17 +152,30 @@ export function StackBlitzEmbed({
 	]);
 
 	useEffect(() => {
-		if (!previewPath || !vmRef.current) return;
-		const vm = vmRef.current;
-		vm.preview
-			.setUrl(previewPath)
-			.catch((e) =>
-				console.log(
-					`[StackBlitz ${new Date().toISOString()}] Failed to set preview URL`,
-					{ previewPath, error: e },
-				),
-			);
-	}, [previewPath]);
+		if (!previewPath || !vm) return;
+		let cancelled = false;
+		let retry: ReturnType<typeof setTimeout>;
+		const deadline = Date.now() + 5 * 60_000;
+
+		async function openPreview(vm: VM, path: string) {
+			try {
+				await vm.preview.setUrl(path);
+			} catch (error) {
+				if (cancelled) return;
+				// The SDK connects before installation and rejects navigation until a server is listening.
+				if (Date.now() < deadline) {
+					retry = setTimeout(() => void openPreview(vm, path), 2_000);
+				} else {
+					console.warn("StackBlitz preview navigation timed out", path, error);
+				}
+			}
+		}
+		void openPreview(vm, previewPath);
+		return () => {
+			cancelled = true;
+			clearTimeout(retry);
+		};
+	}, [previewPath, vm]);
 
 	const handleOpenInStackBlitz = useCallback(() => {
 		if (!projectRef.current) return;

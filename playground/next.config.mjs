@@ -13,7 +13,7 @@ const config = {
 				// COOP: same-origin + COEP: credentialless = cross-origin isolation.
 				// Required for SharedArrayBuffer, which WebContainers (template: "node")
 				// needs to boot. same-origin-allow-popups does NOT provide isolation.
-				source: "/(.*)",
+				source: "/:path*",
 				headers: [
 					{ key: "Cross-Origin-Opener-Policy", value: "same-origin" },
 					{ key: "Cross-Origin-Embedder-Policy", value: "credentialless" },
