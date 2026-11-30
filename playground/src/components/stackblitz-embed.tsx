@@ -22,7 +22,7 @@ interface StackBlitzEmbedProps {
 	extraPackageVersions: Record<string, string>;
 	hasAiChat?: boolean;
 	initialPage: string;
-	previewPath?: string | null;
+	navigation: { path: string } | null;
 	extraButtons?: React.ReactNode;
 	seedRouteFiles?: SeedRouteFile[];
 	seedRunnerScript?: string | null;
@@ -40,7 +40,7 @@ export function StackBlitzEmbed({
 	extraPackageVersions,
 	hasAiChat = false,
 	initialPage,
-	previewPath,
+	navigation,
 	extraButtons,
 	seedRouteFiles = EMPTY_SEED_FILES,
 	seedRunnerScript = null,
@@ -152,7 +152,7 @@ export function StackBlitzEmbed({
 	]);
 
 	useEffect(() => {
-		if (!previewPath || !vm) return;
+		if (!navigation || !vm) return;
 		let cancelled = false;
 		let retry: ReturnType<typeof setTimeout>;
 		const deadline = Date.now() + 5 * 60_000;
@@ -170,12 +170,12 @@ export function StackBlitzEmbed({
 				}
 			}
 		}
-		void openPreview(vm, previewPath);
+		void openPreview(vm, navigation.path);
 		return () => {
 			cancelled = true;
 			clearTimeout(retry);
 		};
-	}, [previewPath, vm]);
+	}, [navigation, vm]);
 
 	const handleOpenInStackBlitz = useCallback(() => {
 		if (!projectRef.current) return;

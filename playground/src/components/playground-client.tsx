@@ -71,9 +71,8 @@ export function PlaygroundClient({
 		parseAsStringEnum<View>(["configure", "preview"]).withDefault("configure"),
 	);
 	const [generated, setGenerated] = useState<GenerateResult | null>(null);
-	const [activePreviewRoute, setActivePreviewRoute] = useState<string | null>(
-		null,
-	);
+	// The generated root opens initialPage. Only drawer clicks should navigate the VM.
+	const [navigation, setNavigation] = useState<{ path: string } | null>(null);
 	const [isPending, startTransition] = useTransition();
 	const selectedCount = getEffectivePlugins(selected).length;
 
@@ -123,14 +122,13 @@ export function PlaygroundClient({
 			const result = await generateProject(selected, framework, seededPlugins);
 			track("playground_project_generated", { framework, source: "button" });
 			setGenerated(result);
-			setActivePreviewRoute(result.initialPage);
 			setView("preview");
 		});
 	}, [selected, framework, seededPlugins]);
 
 	const handleBack = useCallback(() => {
 		setView("configure");
-		setActivePreviewRoute(null);
+		setNavigation(null);
 	}, []);
 
 	// On refresh/share: if view=preview but no generated data yet, re-run generation
@@ -152,7 +150,6 @@ export function PlaygroundClient({
 					source: "shared_url",
 				});
 				setGenerated(result);
-				setActivePreviewRoute((prev) => prev ?? result.initialPage);
 			});
 		}
 		// Only run on mount — selected/framework come from the URL and are stable at this point
@@ -163,7 +160,7 @@ export function PlaygroundClient({
 	const previewRoutes = generated?.routes ?? [];
 	const handlePreviewRouteClick = useCallback((route: string) => {
 		if (!route.startsWith("/pages/")) return;
-		setActivePreviewRoute(route);
+		setNavigation({ path: route });
 	}, []);
 
 	return (
@@ -375,7 +372,7 @@ export function PlaygroundClient({
 								extraPackageVersions={generated.extraPackageVersions}
 								hasAiChat={generated.hasAiChat}
 								initialPage={generated.initialPage}
-								previewPath={activePreviewRoute}
+								navigation={navigation}
 								seedRouteFiles={generated.seedRouteFiles}
 								seedRunnerScript={generated.seedRunnerScript}
 								seedPluginCode={generated.seedPluginCode}
@@ -383,7 +380,7 @@ export function PlaygroundClient({
 									<RouteDrawer
 										routes={previewRoutes}
 										onPageRouteClick={handlePreviewRouteClick}
-										activePageRoute={activePreviewRoute}
+										activePageRoute={navigation?.path ?? generated.initialPage}
 										footer={(navigate) => (
 											<>
 												<p className="text-xs text-muted-foreground mb-1">
