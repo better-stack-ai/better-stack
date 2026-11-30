@@ -242,6 +242,22 @@ export default function RootLayout({ children }: { children: ReactNode }) {
 `,
 		},
 
+		"lib/playground-request.ts": {
+			content: `import { headers as nextHeaders } from "next/headers"
+import { getServerClientOriginsFromHeaders as trustedOrigins } from "./stack-client.server"
+
+// WebContainers lose Next's request context across await. The isolated demo is anonymous.
+export function headers() {
+  return process.versions.webcontainer ? new Headers() : nextHeaders()
+}
+
+export function getServerClientOriginsFromHeaders(requestHeaders: HeadersInit) {
+  // An empty snapshot lets the browser use its own preview origin.
+  return process.versions.webcontainer ? {} : trustedOrigins(requestHeaders)
+}
+`,
+		},
+
 		// ── app/page.tsx ─────────────────────────────────────────────────────────
 		"app/page.tsx": {
 			content: `import Link from "next/link"
@@ -275,9 +291,19 @@ export default function Home() {
 		},
 	};
 
-	// Merge generated files on top of the skeleton
+	// Adapt only scaffold routes that read Next's request context.
 	for (const file of generatedFiles) {
-		files[file.path] = { content: file.content };
+		const content = file.content.includes(
+			'import { headers } from "next/headers"',
+		)
+			? file.content
+					.replace('from "next/headers"', 'from "@/lib/playground-request"')
+					.replace(
+						'import { getServerClientOriginsFromHeaders } from "@/lib/stack-client.server"',
+						'import { getServerClientOriginsFromHeaders } from "@/lib/playground-request"',
+					)
+			: file.content;
+		files[file.path] = { content };
 	}
 
 	// Merge seed route files
