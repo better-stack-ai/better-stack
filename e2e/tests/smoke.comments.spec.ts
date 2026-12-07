@@ -11,7 +11,7 @@ import { mockAuthHeaders, setMockAuthCookie } from "./helpers/mock-auth";
 /** Create a published blog post — used to host comment threads in load-more tests. */
 async function createBlogPost(
 	request: APIRequestContext,
-	data: { title: string; slug: string },
+	data: { title: string; slug: string; content?: string },
 ) {
 	const response = await request.post("/api/data/posts", {
 		headers: {
@@ -20,7 +20,7 @@ async function createBlogPost(
 		},
 		data: {
 			title: data.title,
-			content: `Content for ${data.title}`,
+			content: data.content ?? `Content for ${data.title}`,
 			excerpt: `Excerpt for ${data.title}`,
 			slug: data.slug,
 			published: true,
@@ -851,6 +851,31 @@ test.describe("My Comments Page", () => {
 			expect(item.authorId).toBe(AUTHOR_ID);
 		}
 	});
+});
+
+test("the deferred comment placeholder fits a narrow column with enlarged text", async ({
+	page,
+	request,
+}) => {
+	const slug = `comment-placeholder-${Date.now()}`;
+	await createBlogPost(request, {
+		title: "Reading column",
+		slug,
+		content: "A paragraph before the comments. ".repeat(200),
+	});
+	await page.setViewportSize({ width: 375, height: 300 });
+	await page.goto(`/pages/blog/${slug}`);
+	const thread = page.locator("#comments");
+	await expect(thread.locator(".animate-pulse").first()).toBeAttached();
+	await page.addStyleTag({
+		content: "html {font-size: 200%} #comments {width: 280px; max-width: 100%}",
+	});
+	const dimensions = await thread.evaluate((element) => ({
+		width: element.clientWidth,
+		content: element.scrollWidth,
+	}));
+	expect(dimensions.width).toBeGreaterThan(0);
+	expect(dimensions.content).toBe(dimensions.width);
 });
 
 // ─── Load More ────────────────────────────────────────────────────────────────

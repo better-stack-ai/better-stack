@@ -840,7 +840,7 @@ function CommentThreadSkeleton() {
 			{[1, 2, 3].map((i) => (
 				<div key={i} className="flex gap-3 py-3">
 					<div className="h-8 w-8 rounded-full bg-muted shrink-0 mt-0.5 animate-pulse" />
-					<div className="flex-1 space-y-2">
+					<div className="min-w-0 flex-1 space-y-2">
 						<div className="flex items-center gap-2">
 							<div className="h-3 w-20 rounded bg-muted animate-pulse" />
 							<div className="h-3 w-14 rounded bg-muted animate-pulse" />
