@@ -1,5 +1,11 @@
 # @btst/plugin-comments
 
+## 1.1.1
+
+### Patch Changes
+
+- b9e8b8d: Keep the loading placeholder within narrow comment columns when readers enlarge their text.
+
 ## 1.1.1-beta.0
 
 ### Patch Changes
