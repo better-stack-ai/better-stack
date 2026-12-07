@@ -167,7 +167,7 @@ const btstDeps = {
 
 // Ensure required runtime deps
 const extraDeps = {
-  "next": "16.4.3",
+  "next": "16.4.6",
   "react": "19.3.1",
   "react-dom": "19.3.1",
   "@ai-sdk/openai": "4.0.104",

@@ -174,6 +174,7 @@ const extraDeps = {
   "@vitejs/plugin-react": "^6.1.2",
   "@tanstack/react-start": "1.169.4",
   "@tanstack/react-router": "1.170.46",
+  "@tanstack/react-router-devtools": "1.167.4",
   "@tanstack/router-plugin": "1.168.48",
   "@tanstack/react-router-ssr-query": "1.167.3",
   "vite": "8.3.5",

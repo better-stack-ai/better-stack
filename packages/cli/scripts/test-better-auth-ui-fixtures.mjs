@@ -213,13 +213,13 @@ async function patchManifest(projectDirectory, artifacts, framework) {
 		// Next's React/import/a11y plugins require ESLint 9. TanStack's
 		// @eslint/js 10 cohort needs its existing ESLint 10 pin.
 		...(framework === "nextjs"
-			? { eslint: "9.39.5", "eslint-config-next": "16.4.3" }
+			? { eslint: "9.39.5", "eslint-config-next": "16.4.6" }
 			: {}),
 		...(framework === "tanstack" ? { eslint: "10.0.1" } : {}),
 	};
 	const frameworkDependencies =
 		framework === "nextjs"
-			? { next: "16.4.3" }
+			? { next: "16.4.6" }
 			: framework === "react-router"
 				? {
 						"@react-router/dev": "8.5.1",
@@ -232,6 +232,7 @@ async function patchManifest(projectDirectory, artifacts, framework) {
 				: {
 						"@tanstack/react-start": "1.169.4",
 						"@tanstack/react-router": "1.170.46",
+						"@tanstack/react-router-devtools": "1.167.4",
 						"@tanstack/router-plugin": "1.168.48",
 						"@tanstack/react-router-ssr-query": "1.167.3",
 						"@vitejs/plugin-react": "6.1.2",

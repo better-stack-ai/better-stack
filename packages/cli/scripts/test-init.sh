@@ -123,6 +123,8 @@ npx --yes create-next-app@latest app \
 	--use-npm \
 	--yes
 cd "$TEST_DIR/app"
+# The Next lint plugins declare support through ESLint 9. Keep strict peer checks enabled.
+npm pkg set devDependencies.eslint=9.39.5
 echo "legacy-peer-deps=true" > .npmrc
 step "Initializing shadcn Next.js baseline"
 npx --yes "shadcn@${SHADCN_VERSION}" init --defaults --force --base radix > "$TEST_DIR/shadcn-init.log" 2>&1
