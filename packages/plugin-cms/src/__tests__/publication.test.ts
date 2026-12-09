@@ -93,6 +93,52 @@ function setup(hooks?: CMSBackendHooks) {
 }
 
 describe("CMS scheduled publication", () => {
+	it("filters collection reads by exact slugs before publication and pagination", async () => {
+		const { backend, create } = setup();
+		await create("chapter-one", "published", null);
+		await create("chapter-two", "published", null);
+		await create("chapter-twenty", "published", null);
+		await create("chapter-draft", "draft", null);
+		const ops = backend.forRequest(new Request("http://localhost/api"))
+			.operations.cms;
+		const slugs = [
+			"chapter-two",
+			"chapter-one",
+			"chapter-two",
+			"chapter-draft",
+			"missing",
+		];
+		const page = await ops.listContentItems({
+			typeSlug: "article",
+			query: { view: "content", slugs, limit: 1 },
+		});
+		expect(page.total).toBe(2);
+		expect(page.items).toHaveLength(1);
+		const get = (slugs: string) =>
+			backend.handler(
+				new Request(
+					"http://localhost/api/content/article?" +
+						new URLSearchParams({ view: "content", slugs }),
+				),
+			);
+		const response = await get(JSON.stringify(slugs));
+		expect(response.status).toBe(200);
+		const body = await response.json();
+		expect(
+			body.items.map((item: { slug: string }) => item.slug).sort(),
+		).toEqual(["chapter-one", "chapter-two"]);
+		expect(await (await get("[]")).json()).toMatchObject({
+			items: [],
+			total: 0,
+		});
+		for (const value of [
+			"chapter",
+			'[""]',
+			JSON.stringify(Array(101).fill("chapter-one")),
+		])
+			expect((await get(value)).status).toBe(400);
+	});
+
 	it("keeps outstanding schedules and private states out of public list/detail/search/SSG while editors retain access", async () => {
 		const { backend, ops, create, adapter } = setup();
 		const hidden = await create("future", "published", future);

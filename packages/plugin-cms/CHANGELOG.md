@@ -1,5 +1,11 @@
 # @btst/plugin-cms
 
+## 1.3.0
+
+### Minor Changes
+
+- Filter CMS collection reads by up to 100 exact slugs in a single request.
+
 ## 1.2.1
 
 ### Patch Changes

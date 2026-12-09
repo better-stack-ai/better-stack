@@ -3,6 +3,7 @@ import type { CMSPublicationPolicy } from "../types";
 import type { DBAdapter as Adapter } from "@btst/db";
 import {
 	DEFAULT_MAX_PAGE_SIZE,
+	exactSlugsSchema,
 	contentReadOptionsSchema,
 	normalizeContentFields,
 } from "../schemas";
@@ -235,6 +236,7 @@ export async function getAllContentItems<
 	contentTypeSlug: string,
 	params?: {
 		slug?: string;
+		slugs?: readonly string[];
 		limit?: number;
 		offset?: number;
 		search?: string;
@@ -269,8 +271,8 @@ export async function getAllContentItems<
 	validateContentReadOptions(contentType, params);
 	const whereConditions: Array<{
 		field: string;
-		value: string;
-		operator: "eq";
+		value: string | string[];
+		operator: "eq" | "in";
 	}> = [
 		{
 			field: "contentTypeId",
@@ -284,6 +286,22 @@ export async function getAllContentItems<
 			field: "slug",
 			value: params.slug,
 			operator: "eq" as const,
+		});
+	}
+
+	if (params?.slugs !== undefined) {
+		const slugs = exactSlugsSchema.parse(params.slugs);
+		if (slugs.length === 0)
+			return {
+				items: [],
+				total: 0,
+				limit: params.limit,
+				offset: params.offset,
+			};
+		whereConditions.push({
+			field: "slug",
+			value: [...new Set(slugs)],
+			operator: "in",
 		});
 	}
 
