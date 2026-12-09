@@ -562,6 +562,8 @@ const bySlug = await getContentItemBySlug(adapter, "article", "release-notes", {
 })
 ```
 
+To fetch several named records in a single collection read, pass an array of up to 100 exact slugs. For example, use `query: { view: "content", slugs: ["introduction", "setup"] }` with `listContentItems`. Over HTTP, use `new URLSearchParams({ view: "content", slugs: JSON.stringify(["introduction", "setup"]) })`. Collection authorization and publication rules apply before results are returned. Pagination and sorting follow the usual list order. An empty array returns an empty page, and repeated slugs return a record only once.
+
 HTTP uses the existing routes. Use `GET /content/article?view=content&limit=10` for a collection, `GET /content/article/:id?view=content` for an ID, or `GET /content/article?slug=release-notes&view=content&limit=1` for a slug-filtered list. Invalid view values return validation errors. Missing-record and malformed stored JSON behavior is unchanged. Dates retain their existing ISO string representation.
 
 The existing hooks accept the same option, including their suspense variants:

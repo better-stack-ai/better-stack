@@ -20,17 +20,25 @@ export const contentReadOptionsSchema = z.object({
 });
 
 /** HTTP transports one JSON-encoded array; operation inputs retain string arrays. */
+function parseArrayQuery(value: unknown) {
+	if (value === undefined) return undefined;
+	if (typeof value !== "string") return z.NEVER;
+	try {
+		return JSON.parse(value);
+	} catch {
+		return value;
+	}
+}
+
 export const contentReadQuerySchema = contentReadOptionsSchema.extend({
-	fields: z.preprocess((value) => {
-		if (value === undefined) return undefined;
-		if (typeof value !== "string") return z.NEVER;
-		try {
-			return JSON.parse(value);
-		} catch {
-			return value;
-		}
-	}, contentReadOptionsSchema.shape.fields),
+	fields: z.preprocess(parseArrayQuery, contentReadOptionsSchema.shape.fields),
 });
+
+export const exactSlugsSchema = z.array(z.string().min(1)).max(100);
+export const slugsQuerySchema = z.preprocess(
+	parseArrayQuery,
+	exactSlugsSchema.optional(),
+);
 
 /**
  * Factory that creates the list-content query schema with a configurable
@@ -45,6 +53,7 @@ export function createListContentQuerySchema(
 	return z.object({
 		...contentReadOptionsSchema.shape,
 		slug: z.string().optional(),
+		slugs: exactSlugsSchema.optional(),
 		search: z.string().max(200).optional(),
 		limit: z.coerce.number().min(1).max(maxPageSize).optional().default(20),
 		offset: z.coerce.number().min(0).optional().default(0),

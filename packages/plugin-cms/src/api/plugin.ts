@@ -9,6 +9,7 @@ import {
 	DEFAULT_MAX_PAGE_SIZE,
 	contentReadOptionsSchema,
 	contentReadQuerySchema,
+	slugsQuerySchema,
 } from "../schemas";
 import type {
 	CMSBackendConfig,
@@ -331,7 +332,7 @@ export const cmsBackendPlugin = (config: CMSBackendConfig) => {
 		routes: (_adapter: Adapter, _context, operations) => {
 			const listQuerySchema = createListContentQuerySchema(
 				config.maxPageSize,
-			).extend(contentReadQuerySchema.shape);
+			).extend({ ...contentReadQuerySchema.shape, slugs: slugsQuerySchema });
 			const paginationSchema = z.object({
 				limit: z.coerce
 					.number()
