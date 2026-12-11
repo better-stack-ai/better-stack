@@ -1,5 +1,11 @@
 # @btst/plugin-search
 
+## 1.3.0-beta.0
+
+### Minor Changes
+
+- Allow search pages and dialogs to offer a keyboard-accessible link or button after a completed search returns no results.
+
 ## 1.2.0
 
 ### Minor Changes

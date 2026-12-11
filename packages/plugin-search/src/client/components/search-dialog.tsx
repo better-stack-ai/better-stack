@@ -46,6 +46,7 @@ export function SearchDialog({
 	className,
 	placeholder = "Search content…",
 	emptyMessage,
+	renderEmptyAction,
 	title = "Search",
 	renderResult,
 	renderLoading,
@@ -146,6 +147,7 @@ export function SearchDialog({
 					loading={loading}
 					error={result.error}
 					emptyMessage={emptyMessage}
+					renderEmptyAction={renderEmptyAction}
 					onRetry={() => {
 						void result.refetch();
 						inputRef.current?.focus();

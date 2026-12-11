@@ -12,6 +12,7 @@ export function SearchStatus({
 	loading,
 	error,
 	emptyMessage = "No results found.",
+	renderEmptyAction,
 	onRetry,
 	renderLoading,
 }: {
@@ -20,6 +21,7 @@ export function SearchStatus({
 	loading: boolean;
 	error: Error | null | undefined;
 	emptyMessage?: string;
+	renderEmptyAction?: SearchPluginOverrides["renderEmptyAction"];
 	onRetry: () => void;
 	renderLoading?: SearchPluginOverrides["renderLoading"];
 }) {
@@ -45,6 +47,11 @@ export function SearchStatus({
 			>
 				{message}
 			</p>
+			{!loading &&
+				!error &&
+				query.trim() &&
+				data?.items.length === 0 &&
+				renderEmptyAction?.(query)}
 			{loading && renderLoading && (
 				<div aria-hidden="true">{renderLoading()}</div>
 			)}

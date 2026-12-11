@@ -73,6 +73,7 @@ export function SearchPage({
 						loading={loading}
 						error={result.error}
 						emptyMessage={overrides.emptyMessage}
+						renderEmptyAction={overrides.renderEmptyAction}
 						onRetry={() => void result.refetch()}
 						renderLoading={overrides.renderLoading}
 					/>
