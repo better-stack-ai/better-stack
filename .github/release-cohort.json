@@ -1,12 +1,14 @@
 {
   "version": 1,
-  "baseSha": "397d398393f7e1b2c812d39297674ea564c47e0d",
-  "primaryTag": "@btst/stack@6.2.2",
+  "baseSha": "2a2368464bcc579c1ff534c81c88d77902848e0b",
+  "primaryTag": "@btst/stack@6.2.3-beta.0",
   "tags": [
-    "@btst/stack@6.2.2",
-    "@btst/plugin-blog@1.1.2",
-    "@btst/plugin-cms@1.2.1",
-    "@btst/plugin-search@1.1.0",
-    "@btst/codegen@6.2.2"
+    "@btst/stack@6.2.3-beta.0",
+    "@btst/plugin-analytics@1.3.1-beta.0",
+    "@btst/plugin-cms@1.3.1-beta.0",
+    "@btst/plugin-comments@1.1.2-beta.0",
+    "@btst/plugin-form-builder@1.2.1-beta.0",
+    "@btst/plugin-media@1.1.1-beta.0",
+    "@btst/plugin-search@1.3.1-beta.0"
   ]
 }
