@@ -1,12 +1,5 @@
 # @btst/plugin-form-builder
 
-## 1.2.1-beta.0
-
-### Patch Changes
-
-- Updated dependencies [04204ed]
-  - @btst/stack@6.2.3-beta.0
-
 ## 1.2.0
 
 ### Minor Changes
