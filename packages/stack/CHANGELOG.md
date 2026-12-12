@@ -1,5 +1,11 @@
 # @btst/stack
 
+## 6.2.3-beta.0
+
+### Patch Changes
+
+- 04204ed: Avoid scheduling cleanup timers for shared queries during server rendering. The timers could retain completed requests and their data for ten minutes. Inactive browser queries still expire after ten minutes.
+
 ## 6.2.2
 
 ### Patch Changes
