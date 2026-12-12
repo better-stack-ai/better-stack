@@ -1,12 +1,5 @@
 # @btst/plugin-cms
 
-## 1.3.1-beta.0
-
-### Patch Changes
-
-- Updated dependencies [04204ed]
-  - @btst/stack@6.2.3-beta.0
-
 ## 1.3.0
 
 ### Minor Changes
