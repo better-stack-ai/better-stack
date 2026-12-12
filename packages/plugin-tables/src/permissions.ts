@@ -1,5 +1,8 @@
 import { definePermissions, permission } from "@btst/stack/authorization";
-import { project, target } from "./schemas";
+import { z } from "zod";
+
+const project = z.object({ projectId: z.string() });
+const target = project.extend({ table: z.string() });
 
 export const tablesPermissions = definePermissions("tables", {
 	tables: {

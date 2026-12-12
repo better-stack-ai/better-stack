@@ -2,10 +2,18 @@ import { DatabaseSync } from "node:sqlite";
 import { createKyselyAdapter as openDatabase } from "@better-auth/kysely-adapter";
 import { createKyselyAdapter } from "@btst/adapter-kysely";
 import { createMemoryAdapter } from "@btst/adapter-memory";
+import { z } from "zod";
+import { defineAuthorization } from "@btst/stack/authorization";
+import { createServerAuth } from "@btst/stack/authorization/server";
 import { createBackendStack } from "@btst/stack/api";
 import { getMigrations } from "better-auth/db/migration";
 import { afterEach, describe, expect, it } from "vitest";
-import { tablesBackendPlugin, tablesSchema, type TablesOptions } from "../api";
+import {
+	tablesBackendPlugin,
+	tablesPermissions,
+	tablesSchema,
+	type TablesOptions,
+} from "../api";
 
 const products = { projectId: "warehouse", table: "Products" };
 const fields = {
@@ -20,9 +28,27 @@ describe.each(["memory", "sqlite"])("%s tables", (driver) => {
 	async function setup(access: TablesOptions["access"] = () => false) {
 		const plugins = { tables: tablesBackendPlugin({ access }) };
 		const basePath = "/api";
+		const authorization = defineAuthorization({
+			identity: z.object({ id: z.string() }),
+			permissions: [tablesPermissions],
+			rules: ({ tables }) => [
+				tables.tables.list.when(() => true),
+				tables.records.query.when(
+					({ facts }) => facts.projectId === "warehouse",
+				),
+				tables.records.create.when(() => true),
+				tables.records.update.when(() => true),
+				tables.records.delete.when(() => true),
+			],
+		});
+		const auth = createServerAuth({
+			authorization,
+			getIdentity: () => ({ id: "alex" }),
+		});
 		if (driver === "memory") {
 			return createBackendStack({
 				plugins,
+				auth,
 				basePath,
 				adapter: (schema) => createMemoryAdapter(schema)({}),
 			});
@@ -37,6 +63,7 @@ describe.each(["memory", "sqlite"])("%s tables", (driver) => {
 		if (!kysely) throw new Error("Cannot open SQLite");
 		return createBackendStack({
 			plugins,
+			auth,
 			basePath,
 			adapter: (schema) =>
 				createKyselyAdapter(kysely, schema, { type: "sqlite" })({}),
@@ -74,8 +101,8 @@ describe.each(["memory", "sqlite"])("%s tables", (driver) => {
 	});
 
 	it("restricts fields on writes and rows before filtering, sorting and totals", async () => {
-		const stack = await setup(({ request, action }) => {
-			const id = request.headers.get("x-user");
+		const stack = await setup(({ identity, action }) => {
+			const id = identity?.id;
 			if (!id || action === "listTables") return false;
 			return {
 				read: ["name", "amount"],
@@ -98,9 +125,7 @@ describe.each(["memory", "sqlite"])("%s tables", (driver) => {
 			...expenses,
 			values: { name: "Private", amount: 999, owner: "sam" },
 		});
-		const request = new Request("https://test.local", {
-			headers: { "x-user": "alex" },
-		});
+		const request = new Request("https://test.local");
 		const ops = stack.forRequest(request).operations.tables;
 		await ops.createRecord({
 			...expenses,
@@ -110,6 +135,9 @@ describe.each(["memory", "sqlite"])("%s tables", (driver) => {
 			...expenses,
 			values: { name: "Hotel", amount: 150 },
 		});
+		await expect(
+			ops.queryRecords({ ...expenses, projectId: "denied" }),
+		).rejects.toMatchObject({ statusCode: 403 });
 		const result = await ops.queryRecords({
 			...expenses,
 			sort: { field: "amount", direction: "desc" },
