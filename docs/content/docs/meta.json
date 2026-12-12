@@ -16,6 +16,7 @@
       "plugins/search",
       "plugins/ai-chat",
       "plugins/cms",
+      "plugins/tables",
       "plugins/form-builder",
       "plugins/ui-builder",
       "plugins/job-board",
