@@ -1,5 +1,12 @@
 # @btst/plugin-media
 
+## 1.1.1-beta.0
+
+### Patch Changes
+
+- Updated dependencies [04204ed]
+  - @btst/stack@6.2.3-beta.0
+
 ## 1.1.0
 
 ### Minor Changes
