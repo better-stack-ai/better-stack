@@ -1,0 +1,74 @@
+{
+  "name": "@btst/plugin-tables",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/better-stack-ai/better-stack.git"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "description": "Project-scoped runtime tables with server-enforced row and field permissions.",
+  "exports": {
+    "./api": {
+      "import": {
+        "types": "./dist/api/index.d.ts",
+        "default": "./dist/api/index.mjs"
+      },
+      "require": {
+        "types": "./dist/api/index.d.cts",
+        "default": "./dist/api/index.cjs"
+      }
+    },
+    "./permissions": {
+      "import": {
+        "types": "./dist/permissions.d.ts",
+        "default": "./dist/permissions.mjs"
+      },
+      "require": {
+        "types": "./dist/permissions.d.cts",
+        "default": "./dist/permissions.cjs"
+      }
+    }
+  },
+  "typesVersions": {
+    "*": {
+      "api": [
+        "./dist/api/index.d.ts"
+      ],
+      "permissions": [
+        "./dist/permissions.d.ts"
+      ]
+    }
+  },
+  "scripts": {
+    "build": "unbuild --clean",
+    "typecheck": "tsc --project tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@btst/db": "3.0.1",
+    "better-call": "1.4.4",
+    "zod": "^4.2.1"
+  },
+  "peerDependencies": {
+    "@btst/stack": ">=6.2.0 <6.3.0"
+  },
+  "devDependencies": {
+    "@better-auth/kysely-adapter": "1.7.14",
+    "@btst/adapter-kysely": "3.0.1",
+    "@btst/adapter-memory": "3.0.1",
+    "@btst/stack": "workspace:*",
+    "better-auth": "1.7.14",
+    "kysely": "0.29.7",
+    "typescript": "catalog:",
+    "unbuild": "catalog:",
+    "vitest": "catalog:"
+  }
+}
