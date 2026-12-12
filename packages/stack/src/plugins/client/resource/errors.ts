@@ -28,7 +28,8 @@ export const SHARED_QUERY_CONFIG = {
 	refetchOnMount: false,
 	refetchOnReconnect: false,
 	staleTime: 1000 * 60 * 5, // 5 minutes
-	gcTime: 1000 * 60 * 10, // 10 minutes
+	// A finite timer keeps the server request alive through its async context.
+	gcTime: typeof window === "undefined" ? Infinity : 1000 * 60 * 10,
 } as const;
 
 /**
