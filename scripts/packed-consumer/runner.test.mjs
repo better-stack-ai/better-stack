@@ -312,7 +312,7 @@ describe("packed consumer runner", () => {
 					"better-call": { version: "2.0.2", invalid: true },
 				},
 			}),
-		).toThrow(/missing: better-call@1\.4\.4.*better-call@2\.0\.2 is invalid/s);
+		).toThrow(/missing: better-call@1\.4\.6.*better-call@2\.0\.2 is invalid/s);
 	});
 
 	it("finds non-optional peers that are not direct consumer dependencies", () => {
@@ -354,19 +354,19 @@ describe("packed consumer runner", () => {
 				{ ...versions, "@better-auth/utils": ["0.5.2", "0.5.0"] },
 				{ allowNestedVersions: false },
 			),
-		).toThrow(/@better-auth\/utils: expected only 0\.5\.1/);
+		).toThrow(/@better-auth\/utils: expected only 0\.5\.2/);
 		expect(() =>
 			assertAuthCohort({ ...versions, "@better-auth/utils": ["0.5.0"] }),
-		).toThrow(/@better-auth\/utils: expected 0\.5\.1 to be present/);
+		).toThrow(/@better-auth\/utils: expected 0\.5\.2 to be present/);
 		expect(() =>
 			assertAuthCohort({ ...versions, "better-call": ["2.0.2"] }),
-		).toThrow(/better-call: expected 1\.4\.4 to be present; found 2\.0\.2/);
+		).toThrow(/better-call: expected 1\.4\.6 to be present; found 2\.0\.2/);
 		expect(() =>
 			assertAuthCohort({
 				...versions,
 				"better-auth": ["1.7.30", "1.7.2"],
 			}),
-		).toThrow(/better-auth: expected only 1\.7\.14; found 1\.7\.14, 1\.7\.2/);
+		).toThrow(/better-auth: expected only 1\.7\.30; found 1\.7\.30, 1\.7\.2/);
 	});
 
 	it("combines direct and nested package-manager dependency views", () => {
