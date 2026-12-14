@@ -3,7 +3,7 @@ export const TESTED_INSTALLATION_SET = {
 	"@btst/plugin-search": "1.3.1-beta.1",
 	"@btst/plugin-notifications": "1.1.1-beta.0",
 	"@btst/plugin-feedback": "1.1.1-beta.0",
-	"@btst/plugin-route-docs": "1.0.1",
+	"@btst/plugin-route-docs": "1.0.2-beta.0",
 
 	"@btst/plugin-feature-flags": "1.2.1-beta.0",
 

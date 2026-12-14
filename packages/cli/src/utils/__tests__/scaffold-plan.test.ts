@@ -958,7 +958,7 @@ describe("scaffold plan", () => {
 			expect(source).not.toContain("@btst/plugin-ai-chat");
 			expect(plan.cssImports).toContain("@btst/plugin-route-docs/css");
 			expect(plan.extraPackageVersions?.["@btst/plugin-route-docs"]).toBe(
-				"1.0.1",
+				"1.0.2-beta.0",
 			);
 		},
 	);
