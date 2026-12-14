@@ -14,7 +14,7 @@ const stack = createBackendStack({
 	plugins: { tables },
 	adapter: (db) => createMemoryAdapter(db)({}),
 });
-export const rows = async (projectId: string): Promise<TableRecord[]> =>
+export const rows = async (projectId: string): Promise<readonly TableRecord[]> =>
 	(await stack.trusted.tables.queryRecords({ projectId, table: "tasks" })).rows;
 
 // @ts-expect-error request access must be explicit
