@@ -5,6 +5,36 @@ import { createDbPlugin } from "@btst/db";
  * Defines the database tables for media assets and folders
  */
 export const mediaSchema = createDbPlugin("media", {
+	// PostgreSQL creates the referenced table before the asset foreign key.
+	folder: {
+		modelName: "mediaFolder",
+		fields: {
+			name: {
+				type: "string",
+				required: true,
+			},
+			parentId: {
+				type: "string",
+				required: false,
+				references: {
+					model: "folder",
+					field: "id",
+				},
+			},
+			tenantId: {
+				type: "string",
+				required: false,
+			},
+			createdAt: {
+				type: "date",
+				defaultValue: () => new Date(),
+			},
+			updatedAt: {
+				type: "date",
+				defaultValue: () => new Date(),
+			},
+		},
+	},
 	asset: {
 		modelName: "mediaAsset",
 		fields: {
@@ -39,35 +69,6 @@ export const mediaSchema = createDbPlugin("media", {
 			alt: {
 				type: "string",
 				required: false,
-			},
-			tenantId: {
-				type: "string",
-				required: false,
-			},
-			createdAt: {
-				type: "date",
-				defaultValue: () => new Date(),
-			},
-			updatedAt: {
-				type: "date",
-				defaultValue: () => new Date(),
-			},
-		},
-	},
-	folder: {
-		modelName: "mediaFolder",
-		fields: {
-			name: {
-				type: "string",
-				required: true,
-			},
-			parentId: {
-				type: "string",
-				required: false,
-				references: {
-					model: "folder",
-					field: "id",
-				},
 			},
 			tenantId: {
 				type: "string",
