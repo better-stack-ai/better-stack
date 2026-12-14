@@ -116,6 +116,7 @@ const DEV_DEPENDENCIES = Object.freeze({
 
 export const FIXTURE_PACKAGES = {
 	search: ["@btst/plugin-search"],
+	tables: ["@btst/plugin-tables"],
 	notifications: ["@btst/plugin-notifications"],
 	"route-docs": ["@btst/plugin-route-docs"],
 	"open-api": ["@btst/plugin-open-api"],
@@ -561,6 +562,7 @@ export function createConsumerManifest({
 				"crm",
 				"school",
 				"search",
+				"tables",
 				"affiliate",
 				"feedback",
 				"calendar",
