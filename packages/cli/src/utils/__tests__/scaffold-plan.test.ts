@@ -985,6 +985,38 @@ describe("scaffold plan", () => {
 		},
 	);
 	it.each(["nextjs", "react-router", "tanstack"] as const)(
+		"registers Tables only on the backend and denies requests until configured in %s",
+		async (framework) => {
+			const plan = await buildScaffoldPlan({
+				framework,
+				adapter: "memory",
+				plugins: ["tables"],
+				alias: "@/",
+				cssFile: "app/globals.css",
+			});
+			const backend = plan.files.find((file) =>
+				file.path.endsWith("lib/stack.ts"),
+			);
+			expect(backend?.content).toContain("@btst/plugin-tables/api");
+			expect(backend?.content).toContain("serverAuth with tablesPermissions");
+			expect(backend?.content).toContain(
+				"tables: tablesBackendPlugin({ access: () => false })",
+			);
+			expect(
+				plan.files
+					.filter((file) => file !== backend)
+					.some((file) => file.content.includes("@btst/plugin-tables")),
+			).toBe(false);
+			expect(plan.cssImports).toEqual([]);
+			expect(plan.extraPackageVersions?.["@btst/plugin-tables"]).toBe("0.1.0");
+			expect(PLUGIN_ROUTES.tables).toEqual([
+				"/api/data/tables",
+				"/api/data/tables/records",
+				"/api/data/tables/query",
+			]);
+		},
+	);
+	it.each(["nextjs", "react-router", "tanstack"] as const)(
 		"scaffolds Comments from its package without AI Chat in %s",
 		async (framework) => {
 			const plan = await buildScaffoldPlan({

@@ -378,6 +378,16 @@ export function createInitCommand() {
 				scaffoldedRoutes.length > 0
 					? `\nAvailable routes:\n${scaffoldedRoutes.map((r) => `  ${r}`).join("\n")}\n`
 					: "";
+			const nextSteps = [
+				selectedPlugins.includes("tables") &&
+					"- Tables denies requests by default. Configure serverAuth, tablesPermissions and a project access policy. See https://www.better-stack.ai/docs/plugins/tables",
+				scaffoldedRoutes.some((route) => route.startsWith("/pages/")) &&
+					"- Verify routes under /pages/*",
+				"- Run your build",
+				"- Use npx @btst/codegen generate or npx @btst/codegen migrate as needed",
+			]
+				.filter(Boolean)
+				.join("\n");
 
 			outro(`BTST init complete.
 Files written: ${writeResult.written.length}
@@ -387,9 +397,7 @@ CSS updated: ${cssPatch.updated ? "yes" : "no"}
 Layout patched: ${layoutStatus}
 ${routesList}
 Next steps:
-- Verify routes under /pages/*
-- Run your build
-- Use npx @btst/codegen generate or npx @btst/codegen migrate as needed
+${nextSteps}
 
 Tip: Using an AI coding agent (Cursor, Claude Code, VS Code, OpenAI Codex etc.)? Install the BTST skill so your agent understands the plugin system out of the box:
   npx skills@latest add better-stack-ai/better-stack/.agents/skills/btst-integration

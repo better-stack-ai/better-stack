@@ -570,6 +570,26 @@ export const PLUGIN_DECISIONS = {
 		sourcePath:
 			"https://github.com/better-stack-ai/better-stack/tree/main/packages/plugin-open-api/src",
 	},
+	tables: {
+		topology: "Backend-only",
+		releaseStatus: "Preview",
+		supplies: [
+			"Project-specific table definitions and record operations over HTTP and request-scoped server calls",
+			"Filtering, sorting, grouping, totals and references within a project",
+			"Row and field restrictions enforced before returning results and accepting writes",
+		],
+		adopterSupplies: [
+			"Server-side identity verification and authorization rules for tablesPermissions",
+			"An access policy for each project, table and action",
+			"Database migrations and a user interface if needed",
+		],
+		dependencies: ["A BTST database adapter"],
+		externalServices: [],
+		supportedFrameworks: MAINTAINED_FRAMEWORKS,
+		docsPath: "/plugins/tables",
+		sourcePath:
+			"https://github.com/better-stack-ai/better-stack/tree/main/packages/plugin-tables/src",
+	},
 	"better-auth-ui": {
 		topology: "Client-only",
 		relationship: "Companion",

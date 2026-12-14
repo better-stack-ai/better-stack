@@ -26,6 +26,7 @@ export type PluginKey =
 	| "media"
 	| "route-docs"
 	| "open-api"
+	| "tables"
 	| "better-auth-ui";
 
 export type PackageManager = "pnpm" | "npm" | "yarn";

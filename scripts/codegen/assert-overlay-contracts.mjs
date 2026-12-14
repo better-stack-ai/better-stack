@@ -133,6 +133,7 @@ for (const framework of frameworks) {
 
 	requireText(backend, "createBackendStack({", `${label} backend`);
 	requireText(backend, "openApi: openApiBackendPlugin", `${label} backend`);
+	requireText(backend, "tables: tablesBackendPlugin", `${label} backend`);
 	requireText(backend, ".trusted.cms", `${label} trusted CMS tool`);
 	requireText(backend, ".trusted.kanban", `${label} trusted Kanban tool`);
 	requireText(
@@ -206,6 +207,7 @@ for (const framework of frameworks) {
 		`${label} Comments SSR query partition`,
 	);
 	rejectText(client, "openApi:", `${label} client`);
+	rejectText(client, "tables:", `${label} client`);
 	for (const serverOnly of [
 		"authorization.server",
 		"adapter-memory",

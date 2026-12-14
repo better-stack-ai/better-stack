@@ -366,6 +366,15 @@ export const PLUGINS: readonly PluginMeta[] = [
 		decision: PLUGIN_DECISIONS["open-api"],
 	},
 	{
+		key: "tables",
+		packageName: "@btst/plugin-tables",
+		label: "Tables",
+		backendImportPath: "@btst/plugin-tables/api",
+		backendSymbol: "tablesBackendPlugin",
+		configKey: "tables",
+		decision: PLUGIN_DECISIONS.tables,
+	},
+	{
 		key: "better-auth-ui",
 		label:
 			"Better Auth UI (auth + account; requires an existing Better Auth endpoint)",
@@ -511,6 +520,11 @@ export const PLUGIN_ROUTES: Record<PluginKey, string[]> = {
 	"route-docs": ["/pages/route-docs"],
 	/** open-api registers an API route, not a page route */
 	"open-api": ["/api/data/reference"],
+	tables: [
+		"/api/data/tables",
+		"/api/data/tables/records",
+		"/api/data/tables/query",
+	],
 	"better-auth-ui": [
 		"/pages/auth/sign-in",
 		"/pages/auth/sign-up",

@@ -21,6 +21,7 @@ import {
 import { cmsBackendPlugin } from "@btst/plugin-cms/api";
 import { formBuilderBackendPlugin } from "@btst/plugin-form-builder/api";
 import { openApiBackendPlugin } from "@btst/plugin-open-api/api";
+import { tablesBackendPlugin } from "@btst/plugin-tables/api";
 import { kanbanBackendPlugin } from "@btst/plugin-kanban/api";
 import {
 	commentsBackendPlugin,
@@ -710,6 +711,10 @@ Keep all responses concise. Do not discuss the technology stack or internal tool
 						console.log("IP Address:", context.ipAddress);
 					},
 				},
+			}),
+			tables: tablesBackendPlugin({
+				access: ({ action, identity, projectId }) =>
+					action === "listTables" && identity?.id === projectId ? {} : false,
 			}),
 			openApi: openApiBackendPlugin({
 				title: "BTST Codegen API",

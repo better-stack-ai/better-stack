@@ -11,6 +11,7 @@ export const TESTED_INSTALLATION_SET = {
 	"@btst/plugin-helpdesk": "1.0.0",
 
 	"@btst/plugin-open-api": "1.0.1",
+	"@btst/plugin-tables": "0.1.0",
 	"@btst/plugin-analytics": "1.2.0",
 	"@btst/plugin-affiliate": "1.1.1",
 

@@ -458,6 +458,9 @@ ${hasComments ? "\t\t\t\t\t\ttaskDetailBottomSlot: (task) => <KanbanTaskComments
 				if (m.key === "comments") {
 					return `\t\t${m.configKey}: ${m.backendSymbol}({ allowPosting: false${notificationSources.includes("comments") ? ", hooks: commentsNotificationHooks" : ""} }),`;
 				}
+				if (m.key === "tables") {
+					return `\t\t// Configure serverAuth with tablesPermissions and verified session identities.\n\t\t// Replace the denial below with project, row and field checks. See /docs/plugins/tables.\n\t\t${m.configKey}: ${m.backendSymbol}({ access: () => false }),`;
+				}
 				if (m.key === "helpdesk") {
 					const hooks = hasHelpdeskCrm
 						? `{ ${notificationSources.includes("helpdesk") ? "...helpdeskNotificationHooks, " : ""}onAfterCreateTicket: (ticket) => logHelpdeskActivity(ticket, "created"), onAfterResolveTicket: (ticket) => logHelpdeskActivity(ticket, "resolved") }`
