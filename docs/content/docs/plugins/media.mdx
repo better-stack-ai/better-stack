@@ -761,6 +761,24 @@ The full popover-based media browser with Browse, Upload, and URL tabs:
 
 <AutoTypeTable path="../packages/plugin-media/src/client/components/media-picker/index.tsx" name="MediaPicker" />
 
+#### MediaPickerGrid
+
+Use this controlled picker when your app already has its own upload and folder controls.
+Pass only assets the current user may read. The grid runs without a StackProvider,
+keeps additional fields such as a version number on selection, and makes no list or mutation requests.
+The host must check access again when serving each file and saving a selection.
+
+```tsx
+import { MediaPickerGrid } from "@btst/plugin-media/client/components"
+
+<MediaPickerGrid
+  assets={results}
+  accept={["image/*"]}
+  selectedIds={selected ? [selected.id] : []}
+  onSelect={setSelected}
+/>
+```
+
 #### MediaPickerProps
 
 <AutoTypeTable path="../packages/plugin-media/src/client/components/media-picker/index.tsx" name="MediaPickerProps" />
@@ -870,6 +888,9 @@ Asset uploads, URL registration, and deletes also refetch inactive asset-list va
 The picker deliberately uses the infinite asset resource directly instead of the core `useSelect` helper: its folder tree, MIME filtering, thumbnails, multi-selection, and paginated grid need the richer Media-specific UI state.
 
 ## Server-side Data Access
+
+For a custom backend, import `mediaSchema` from `@btst/plugin-media/api` and
+include `mediaSchema.schema` in the database migrations for the asset and folder tables.
 
 Use `app.forRequest(request).operations.media` for user-driven calls and `app.trusted.media` for explicitly trusted jobs. Both use the maintained operations; trusted calls skip user authorization but retain validation, tenant resolution, authoritative facts, storage/domain behavior, and hooks. `app.raw.media` contains only the tenant-free SSG `prefetchForRoute` helper.
 

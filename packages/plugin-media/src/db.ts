@@ -32,7 +32,7 @@ export const mediaSchema = createDbPlugin("media", {
 				type: "string",
 				required: false,
 				references: {
-					model: "mediaFolder",
+					model: "folder",
 					field: "id",
 				},
 			},
@@ -65,7 +65,7 @@ export const mediaSchema = createDbPlugin("media", {
 				type: "string",
 				required: false,
 				references: {
-					model: "mediaFolder",
+					model: "folder",
 					field: "id",
 				},
 			},
