@@ -47,6 +47,7 @@ describe("published plugin decision manifest", () => {
 			"media",
 			"route-docs",
 			"open-api",
+			"tables",
 			"better-auth-ui",
 		]);
 		await expect(

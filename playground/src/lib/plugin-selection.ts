@@ -5,6 +5,8 @@ import type { PluginKey } from "@btst/codegen/meta";
 export const PLAYGROUND_UNSUPPORTED_PLUGINS: Partial<
 	Record<PluginKey, string>
 > = {
+	tables:
+		"Tables needs a server to check identity and project permissions. The playground runs in the browser.",
 	notifications:
 		"Requires authenticated recipient identities and notification authorization rules, which the browser playground does not configure.",
 	ecommerce:

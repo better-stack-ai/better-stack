@@ -13,7 +13,7 @@ ROOT_DIR="$(cd "$PACKAGE_DIR/../.." && pwd)"
 TEST_DIR=$(mktemp -d "${TMPDIR:-/tmp}/test-btst-init-XXXXXX")
 TEST_PASSED=false
 SHADCN_VERSION="4.23.0"
-export MEMORY_PLUGIN_LIST="blog,ai-chat,cms,ui-builder,job-board,kanban,ecommerce,feature-flags,calendar,comments,media,route-docs,open-api,better-auth-ui"
+export MEMORY_PLUGIN_LIST="blog,ai-chat,cms,ui-builder,job-board,kanban,ecommerce,feature-flags,calendar,comments,media,route-docs,open-api,tables,better-auth-ui"
 
 cleanup() {
 	if [ "$TEST_PASSED" = true ]; then
@@ -168,6 +168,8 @@ if ! node -e 'const fs=require("fs");const s=fs.readFileSync(process.argv[1],"ut
 	error "Expected runtime banner not found in init output"
 	exit 1
 fi
+grep -Fq 'Tables denies requests by default.' "$TEST_DIR/init-first.log"
+grep -Fq 'tables: tablesBackendPlugin({ access: () => false })' lib/stack.ts
 success "First init run completed"
 
 step "Installing runtime deps needed for generated files"
