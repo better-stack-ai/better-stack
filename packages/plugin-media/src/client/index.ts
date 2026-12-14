@@ -10,6 +10,10 @@ export type {
 	MediaUploadMode,
 	MediaBlobUploader,
 } from "./overrides";
+export {
+	compressImage,
+	type ImageCompressionOptions,
+} from "./utils/image-compression";
 export { createMediaUploadConfig, uploadAsset } from "./upload";
 export type {
 	MediaUploadClientConfig,

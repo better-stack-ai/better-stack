@@ -761,6 +761,14 @@ The full popover-based media browser with Browse, Upload, and URL tabs:
 
 <AutoTypeTable path="../packages/plugin-media/src/client/components/media-picker/index.tsx" name="MediaPicker" />
 
+#### Optional image compression
+
+For a custom upload form, import `compressImage` from `@btst/plugin-media/client`.
+After the user opts in, call `await compressImage(file, { maxWidth: 1600, maxHeight: 1600 })`
+before calculating the file size or checksum. It keeps the original for small
+images, GIFs, SVGs, and unsupported output formats. Validate the resulting file
+on the server as you would any upload.
+
 #### MediaPickerGrid
 
 Use this controlled picker when your app already has its own upload and folder controls.
