@@ -1,5 +1,12 @@
 # @btst/plugin-route-docs
 
+## 1.0.2
+
+### Patch Changes
+
+- Updated dependencies [8fe89ff]
+  - @btst/stack@6.2.4
+
 ## 1.0.2-beta.0
 
 ### Patch Changes

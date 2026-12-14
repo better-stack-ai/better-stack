@@ -1,6 +1,6 @@
 {
   "name": "@btst/plugin-open-api",
-  "version": "1.0.2-beta.0",
+  "version": "1.0.2",
   "type": "module",
   "description": "OpenAPI schema and Scalar API documentation for the BTST core runtime.",
   "license": "MIT",
@@ -40,16 +40,16 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@btst/db": "3.0.2-beta.0",
+    "@btst/db": "3.0.2",
     "better-call": "1.4.6",
     "zod": "^4.2.0"
   },
   "peerDependencies": {
-    "@btst/stack": ">=6.2.4-beta.0 <6.2.4"
+    "@btst/stack": ">=6.2.4 <6.3.0"
   },
   "devDependencies": {
     "@btst/stack": "workspace:*",
-    "@btst/adapter-memory": "3.0.2-beta.0",
+    "@btst/adapter-memory": "3.0.2",
     "typescript": "catalog:",
     "unbuild": "catalog:",
     "vitest": "catalog:"

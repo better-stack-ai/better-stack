@@ -5,7 +5,7 @@ description: Migrate feature imports to independently versioned plugin packages.
 
 For a current stable target, use the [6.2 upgrade guide](/release-6-2) and its
 complete tested installation set. New applications can run
-`pnpm dlx @btst/codegen@6.2.2 init`. Existing applications should follow the
+`pnpm dlx @btst/codegen@6.2.3 init`. Existing applications should follow the
 [existing-app upgrade workflow](/existing-app-v6) before building.
 
 The `6.0.0` / `1.0.0` versions and import maps below describe the **historical
@@ -26,7 +26,7 @@ registrations, and wires Blog–Newsletter behavior only when both are selected.
 The initial plugins supported Core `>=6.0.0 <7.0.0`. At the first stable rollout the minimum and latest
 supported Core versions were both `6.0.0`; current packages have narrower peer
 ranges, recorded in the release guide. The optional companion selection uses
-`@btst/better-auth-ui@3.0.3` for Core v6.
+`@btst/better-auth-ui@3.0.4` for Core v6.
 
 The [complete v5.2.0 import map](https://github.com/better-stack-ai/better-stack/blob/main/scripts/packed-consumer/v5-import-mapping.json)
 records every one of the 157 original exports, including retained Core contracts,

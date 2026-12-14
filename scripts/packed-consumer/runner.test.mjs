@@ -373,14 +373,14 @@ describe("packed consumer runner", () => {
 		const versions = collectNamedVersions(
 			[
 				[{ dependencies: { "better-auth": { version: "1.7.30" } } }],
-				[{ dependencies: { "@btst/db": { version: "3.0.2-beta.0" } } }],
+				[{ dependencies: { "@btst/db": { version: "3.0.2" } } }],
 			],
 			["better-auth", "@btst/db"],
 		);
 
 		expect(versions).toEqual({
 			"better-auth": ["1.7.30"],
-			"@btst/db": ["3.0.2-beta.0"],
+			"@btst/db": ["3.0.2"],
 		});
 	});
 
@@ -393,7 +393,7 @@ describe("packed consumer runner", () => {
 		expect(manifest.dependencies["@better-auth/core"]).toBe("1.7.30");
 		expect(manifest.dependencies["@better-auth/utils"]).toBe("0.5.2");
 		expect(manifest.dependencies["@better-fetch/fetch"]).toBe("1.3.3");
-		expect(manifest.dependencies["@btst/db"]).toBe("3.0.2-beta.0");
+		expect(manifest.dependencies["@btst/db"]).toBe("3.0.2");
 		expect(manifest.dependencies["better-auth"]).toBe("1.7.30");
 		expect(manifest.dependencies["better-call"]).toBe("1.4.6");
 		expect(manifest.dependencies["@btst/better-auth-ui"]).toBeUndefined();
