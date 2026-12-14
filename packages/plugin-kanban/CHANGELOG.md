@@ -4,6 +4,7 @@
 
 ### Patch Changes
 
+- Resolve board and column references by their schema keys when loading related records.
 - 8fe89ff: Align the database adapters, backend plugins and generated apps with Better Auth 1.7.30, its utilities 0.5.2 and Better Call 1.4.6. Install the matching BTST database and adapter versions together so strict peer resolution uses one authentication stack.
 - Updated dependencies [8fe89ff]
   - @btst/stack@6.2.4-beta.0
