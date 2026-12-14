@@ -307,7 +307,7 @@ describe("packed consumer runner", () => {
 		expect(() =>
 			assertHealthyDependencyTree({
 				name: "consumer",
-				problems: ["missing: better-call@1.4.4"],
+				problems: ["missing: better-call@1.4.6"],
 				dependencies: {
 					"better-call": { version: "2.0.2", invalid: true },
 				},
@@ -322,13 +322,13 @@ describe("packed consumer runner", () => {
 					peerDependencies: {
 						react: ">=18",
 						next: ">=15",
-						"better-call": "1.4.4",
+						"better-call": "1.4.6",
 					},
 					peerDependenciesMeta: { next: { optional: true } },
 				},
 				{ dependencies: { react: "19.2.7" } },
 			),
-		).toEqual(["better-call@1.4.4"]);
+		).toEqual(["better-call@1.4.6"]);
 	});
 
 	it("requires the retained cohort while allowing valid duplicate implementations", () => {
@@ -340,18 +340,18 @@ describe("packed consumer runner", () => {
 		expect(() =>
 			assertAuthCohort({
 				...versions,
-				"better-call": ["1.4.4", "2.0.2"],
+				"better-call": ["1.4.6", "2.0.2"],
 			}),
 		).not.toThrow();
 		expect(() =>
 			assertAuthCohort({
 				...versions,
-				"@better-auth/utils": ["0.3.1", "0.5.1", "0.5.0"],
+				"@better-auth/utils": ["0.3.1", "0.5.2", "0.5.0"],
 			}),
 		).not.toThrow();
 		expect(() =>
 			assertAuthCohort(
-				{ ...versions, "@better-auth/utils": ["0.5.1", "0.5.0"] },
+				{ ...versions, "@better-auth/utils": ["0.5.2", "0.5.0"] },
 				{ allowNestedVersions: false },
 			),
 		).toThrow(/@better-auth\/utils: expected only 0\.5\.1/);
@@ -364,7 +364,7 @@ describe("packed consumer runner", () => {
 		expect(() =>
 			assertAuthCohort({
 				...versions,
-				"better-auth": ["1.7.14", "1.7.2"],
+				"better-auth": ["1.7.30", "1.7.2"],
 			}),
 		).toThrow(/better-auth: expected only 1\.7\.14; found 1\.7\.14, 1\.7\.2/);
 	});
@@ -372,15 +372,15 @@ describe("packed consumer runner", () => {
 	it("combines direct and nested package-manager dependency views", () => {
 		const versions = collectNamedVersions(
 			[
-				[{ dependencies: { "better-auth": { version: "1.7.14" } } }],
-				[{ dependencies: { "@btst/db": { version: "3.0.1" } } }],
+				[{ dependencies: { "better-auth": { version: "1.7.30" } } }],
+				[{ dependencies: { "@btst/db": { version: "3.0.2-beta.0" } } }],
 			],
 			["better-auth", "@btst/db"],
 		);
 
 		expect(versions).toEqual({
-			"better-auth": ["1.7.14"],
-			"@btst/db": ["3.0.1"],
+			"better-auth": ["1.7.30"],
+			"@btst/db": ["3.0.2-beta.0"],
 		});
 	});
 
@@ -390,12 +390,12 @@ describe("packed consumer runner", () => {
 			stackTarball: "/tmp/stack.tgz",
 		});
 
-		expect(manifest.dependencies["@better-auth/core"]).toBe("1.7.14");
-		expect(manifest.dependencies["@better-auth/utils"]).toBe("0.5.1");
+		expect(manifest.dependencies["@better-auth/core"]).toBe("1.7.30");
+		expect(manifest.dependencies["@better-auth/utils"]).toBe("0.5.2");
 		expect(manifest.dependencies["@better-fetch/fetch"]).toBe("1.3.3");
-		expect(manifest.dependencies["@btst/db"]).toBe("3.0.1");
-		expect(manifest.dependencies["better-auth"]).toBe("1.7.14");
-		expect(manifest.dependencies["better-call"]).toBe("1.4.4");
+		expect(manifest.dependencies["@btst/db"]).toBe("3.0.2-beta.0");
+		expect(manifest.dependencies["better-auth"]).toBe("1.7.30");
+		expect(manifest.dependencies["better-call"]).toBe("1.4.6");
 		expect(manifest.dependencies["@btst/better-auth-ui"]).toBeUndefined();
 	});
 });

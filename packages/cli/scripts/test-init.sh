@@ -173,7 +173,7 @@ success "First init run completed"
 step "Installing runtime deps needed for generated files"
 STACK_PEERS=$(node -e '
 const p=require("./node_modules/@btst/stack/package.json");
-const versions={"@btst/yar":"1.3.2","@tanstack/react-query":"5.105.0","better-call":"1.4.4",react:"19.3.1","react-dom":"19.3.1","react-error-boundary":"4.1.2",sonner:"2.0.7",zod:"4.6.7"};
+const versions={"@btst/yar":"1.3.2","@tanstack/react-query":"5.105.0","better-call":"1.4.6",react:"19.3.1","react-dom":"19.3.1","react-error-boundary":"4.1.2",sonner:"2.0.7",zod:"4.6.7"};
 process.stdout.write(Object.keys(p.peerDependencies||{}).filter(name=>!p.peerDependenciesMeta?.[name]?.optional).map(name=>name+"@"+versions[name]).join(" "));
 ')
 # Collect extraPackages from the maintained plugin catalog via @btst/codegen.
@@ -182,13 +182,13 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const { PLUGINS, ADAPTERS } = require("./node_modules/@btst/codegen/dist/lib.cjs");
 // Check the public install contract before substituting the unpublished companion.
-assert.equal(ADAPTERS.find(adapter => adapter.key === "memory").installSpec, "@btst/adapter-memory@3.0.1");
+assert.equal(ADAPTERS.find(adapter => adapter.key === "memory").installSpec, "@btst/adapter-memory@3.0.2-beta.0");
 assert.deepEqual(PLUGINS.find(plugin => plugin.key === "better-auth-ui").extraInstallSpecs, [
-  "@btst/better-auth-ui@3.0.3", "@tanstack/query-core@5.105.0", "better-auth@1.7.14",
-  "@better-auth/core@1.7.14", "@better-auth/utils@0.5.1", "@better-fetch/fetch@1.3.3",
-  "better-call@1.4.4", "@better-auth/api-key@1.7.14", "@better-auth/passkey@1.7.14",
+  "@btst/better-auth-ui@3.0.4-beta.2", "@tanstack/query-core@5.105.0", "better-auth@1.7.30",
+  "@better-auth/core@1.7.30", "@better-auth/utils@0.5.2", "@better-fetch/fetch@1.3.3",
+  "better-call@1.4.6", "@better-auth/api-key@1.7.30", "@better-auth/passkey@1.7.30",
 ]);
-assert.equal(require("./node_modules/@btst/stack/package.json").dependencies["@btst/db"], "3.0.1");
+assert.equal(require("./node_modules/@btst/stack/package.json").dependencies["@btst/db"], "3.0.2-beta.0");
 const selected = new Set(process.env.MEMORY_PLUGIN_LIST.split(","));
 const artifacts = JSON.parse(fs.readFileSync(process.env.BTST_INIT_ARTIFACTS, "utf8"));
 const extras = PLUGINS.filter(p => selected.has(p.key)).flatMap(p => p.extraInstallSpecs || p.extraPackages || []).map(spec =>
@@ -202,13 +202,13 @@ process.stdout.write([...new Set(extras)].join(" "));
 # This fixture uses --skip-install with packed artifacts, so install the generated theme prerequisite here.
 # Re-enable strict peer resolution here so this fixture catches incompatible cohorts.
 rm .npmrc
-npx --yes npm@12.2.1 install --strict-peer-deps --save-exact @btst/adapter-memory@3.0.1 next-themes@0.4.6 lucide-react@0.475.0 $PLUGIN_EXTRA_PACKAGES $STACK_PEERS
+npx --yes npm@12.2.1 install --strict-peer-deps --save-exact @btst/adapter-memory@3.0.2-beta.0 next-themes@0.4.6 lucide-react@0.475.0 $PLUGIN_EXTRA_PACKAGES $STACK_PEERS
 success "Installed aligned runtime deps with strict peer resolution"
 
-BTST_CLI_VERSION=$(npx --yes @btst/cli@3.0.1 --version)
-test "$BTST_CLI_VERSION" = "3.0.1"
+BTST_CLI_VERSION=$(npx --yes @btst/cli@3.0.2-beta.0 --version)
+test "$BTST_CLI_VERSION" = "3.0.2-beta.0"
 test ! -e node_modules/@btst/cli
-success "Ran @btst/cli@3.0.1 without adding it to the consumer graph"
+success "Ran @btst/cli@3.0.2-beta.0 without adding it to the consumer graph"
 
 step "Asserting generated files and patches"
 test -f "lib/stack.ts"

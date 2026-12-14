@@ -189,7 +189,7 @@
     "typescript": "catalog:",
     "unbuild": "catalog:",
     "vitest": "catalog:",
-    "@btst/adapter-memory": "3.0.1",
+    "@btst/adapter-memory": "3.0.2-beta.0",
     "jsdom": "^28.1.0",
     "@types/object-hash": "^3.0.6",
     "@types/react-syntax-highlighter": "^15.5.13",

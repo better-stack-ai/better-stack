@@ -121,8 +121,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@btst/db": "3.0.1",
-    "better-call": "1.4.4",
+    "@btst/db": "3.0.2-beta.0",
+    "better-call": "1.4.6",
     "zod": "^4.2.1",
     "lucide-react": "^1.7.0",
     "@radix-ui/react-popover": "^1.1.15",
@@ -147,7 +147,7 @@
     "typescript": "catalog:",
     "unbuild": "catalog:",
     "vitest": "catalog:",
-    "@btst/adapter-memory": "3.0.1",
+    "@btst/adapter-memory": "3.0.2-beta.0",
     "jsdom": "^28.1.0",
     "@workspace/ui": "workspace:*"
   }

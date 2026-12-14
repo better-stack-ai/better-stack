@@ -121,10 +121,10 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@btst/db": "3.0.1",
+    "@btst/db": "3.0.2-beta.0",
     "@btst/plugin-cms": "workspace:^",
     "@radix-ui/react-slot": "^1.5.0",
-    "better-call": "1.4.4",
+    "better-call": "1.4.6",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^0.475.0",
@@ -152,6 +152,6 @@
     "typescript": "catalog:",
     "unbuild": "catalog:",
     "vitest": "catalog:",
-    "@btst/adapter-memory": "3.0.1"
+    "@btst/adapter-memory": "3.0.2-beta.0"
   }
 }

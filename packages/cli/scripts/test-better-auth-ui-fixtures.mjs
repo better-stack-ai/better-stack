@@ -21,18 +21,18 @@ const SCRIPT_DIRECTORY = dirname(fileURLToPath(import.meta.url));
 const CLI_DIRECTORY = resolve(SCRIPT_DIRECTORY, "..");
 const REPOSITORY_ROOT = resolve(CLI_DIRECTORY, "../..");
 const SHADCN_VERSION = "4.23.0";
-const BETTER_AUTH_UI_VERSION = "3.0.3";
+const BETTER_AUTH_UI_VERSION = "3.0.4-beta.2";
 const FRAMEWORKS = ["nextjs", "react-router", "tanstack"];
 
 const AUTH_COHORT = Object.freeze({
-	"@better-auth/api-key": "1.7.14",
-	"@better-auth/core": "1.7.14",
-	"@better-auth/passkey": "1.7.14",
-	"@better-auth/utils": "0.5.1",
+	"@better-auth/api-key": "1.7.30",
+	"@better-auth/core": "1.7.30",
+	"@better-auth/passkey": "1.7.30",
+	"@better-auth/utils": "0.5.2",
 	"@better-fetch/fetch": "1.3.3",
-	"@btst/db": "3.0.1",
-	"better-auth": "1.7.14",
-	"better-call": "1.4.4",
+	"@btst/db": "3.0.2-beta.0",
+	"better-auth": "1.7.30",
+	"better-call": "1.4.6",
 });
 
 const FIXTURE_CONFIG = Object.freeze({
@@ -184,7 +184,7 @@ async function patchManifest(projectDirectory, artifacts, framework) {
 	manifest.private = true;
 	manifest.dependencies = {
 		...manifest.dependencies,
-		"@btst/adapter-memory": "3.0.1",
+		"@btst/adapter-memory": "3.0.2-beta.0",
 		"@btst/better-auth-ui": `file:${artifacts.betterAuthUi}`,
 		"@btst/db": AUTH_COHORT["@btst/db"],
 		"@btst/stack": `file:${artifacts.stack}`,

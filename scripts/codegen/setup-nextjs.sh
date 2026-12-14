@@ -159,10 +159,10 @@ pkg.scripts["start:e2e"] = "rm -rf .next && next build && node ../../scripts/cod
 
 // btst init --skip-install doesn't add packages to package.json, so add them manually.
 const btstDeps = {
-  "@btst/adapter-memory": "3.0.1",
-  "better-auth": "1.7.14",
-  "@better-auth/core": "1.7.14",
-  "@better-auth/utils": "0.5.1",
+  "@btst/adapter-memory": "3.0.2-beta.0",
+  "better-auth": "1.7.30",
+  "@better-auth/core": "1.7.30",
+  "@better-auth/utils": "0.5.2",
 };
 
 // Ensure required runtime deps

@@ -121,8 +121,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@btst/db": "3.0.1",
-    "better-call": "1.4.4",
+    "@btst/db": "3.0.2-beta.0",
+    "better-call": "1.4.6",
     "zod": "^4.2.1",
     "@radix-ui/react-label": ">=2.1.0",
     "@radix-ui/react-slot": ">=1.1.0",
@@ -149,7 +149,7 @@
     "typescript": "catalog:",
     "unbuild": "catalog:",
     "vitest": "catalog:",
-    "@btst/adapter-memory": "3.0.1",
+    "@btst/adapter-memory": "3.0.2-beta.0",
     "@workspace/ui": "workspace:*"
   }
 }
