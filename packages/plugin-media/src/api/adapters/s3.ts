@@ -235,6 +235,14 @@ export async function privateS3Adapter(options: {
 		validate(id);
 		return { Bucket, Key: root ? `${root}/${id}` : id };
 	}
+	// Older SDKs can drop IfNoneMatch. Fill it in after serialization, before signing.
+	function createOnly<T extends { request: unknown }, R>(next: (args: T) => R) {
+		return (args: T) => {
+			const { headers } = args.request as { headers: Record<string, string> };
+			headers["if-none-match"] ??= "*";
+			return next(args);
+		};
+	}
 	return {
 		async put(
 			id: string,
@@ -247,25 +255,25 @@ export async function privateS3Adapter(options: {
 				checksumSHA256: string;
 			},
 		) {
-			await client.send(
-				new PutObjectCommand({
-					...key(id),
-					Body: file.body,
-					ContentLength: file.length,
-					ContentType: file.contentType,
-					ChecksumSHA256: file.checksumSHA256,
-					IfNoneMatch: "*",
-				}),
-			);
+			const command = new PutObjectCommand({
+				...key(id),
+				Body: file.body,
+				ContentLength: file.length,
+				ContentType: file.contentType,
+				ChecksumSHA256: file.checksumSHA256,
+				IfNoneMatch: "*",
+			});
+			command.middlewareStack.add(createOnly, { step: "build" });
+			await client.send(command);
 		},
 		async copy(id: string, destination: string) {
-			await client.send(
-				new CopyObjectCommand({
-					...key(destination),
-					CopySource: `${Bucket}/${key(id).Key}`,
-					IfNoneMatch: "*",
-				}),
-			);
+			const command = new CopyObjectCommand({
+				...key(destination),
+				CopySource: `${Bucket}/${key(id).Key}`,
+				IfNoneMatch: "*",
+			});
+			command.middlewareStack.add(createOnly, { step: "build" });
+			await client.send(command);
 		},
 		head(id: string, signal?: AbortSignal) {
 			return client.send(new HeadObjectCommand(key(id)), {

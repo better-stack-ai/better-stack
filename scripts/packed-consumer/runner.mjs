@@ -53,6 +53,7 @@ function pickVersions(source, names) {
 const TESTED_DEPENDENCY_VERSIONS = Object.freeze({
 	"@btst/adapter-memory": "3.0.2-beta.0",
 	"@ai-sdk/react": "4.0.159",
+	"@aws-sdk/client-s3": "3.1011.0",
 	// Exercise @btst/db's published exact peer contract explicitly. These are
 	// documented peers of @btst/db/Core, not workaround pins for the fixture.
 	...pickVersions(AUTH_COHORT, [
@@ -581,7 +582,6 @@ export function createConsumerManifest({
 				: {}),
 			...(fixture === "media-s3"
 				? {
-						"@aws-sdk/client-s3": "3.1011.0",
 						"@aws-sdk/s3-request-presigner": "3.1011.0",
 					}
 				: {}),
