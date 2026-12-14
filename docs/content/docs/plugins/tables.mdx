@@ -158,7 +158,8 @@ All paths are relative to the stack's base path. Send JSON bodies for writes and
 | `deleteRecord` | `DELETE /tables/records` | `projectId`, `table`, `id` |
 | `queryRecords` | `POST /tables/query` | `projectId`, `table` and optional query fields below |
 
-Fields can hold text, numbers, booleans or references. A reference such as
+Fields can hold text, numbers, booleans or references. Write field names without
+leading or trailing spaces in `fields`, `values` and `where`. A reference such as
 `{ type: "reference", table: "Products" }` holds a record ID in that project's Products table.
 Pass `include: ["product"]` to load the product in `row.related.product`.
 Writing a reference (including a server default) or including a linked record requires
@@ -166,8 +167,11 @@ query access on the related table. A denied operation on that table rejects the 
 An included record is `null` if it was deleted or falls outside the permitted rows.
 
 Use `where` for exact matches and `sort: { field: "amount", direction: "desc" }` for ordering.
+For optional fields, `where: { amount: null }` matches both missing and explicit
+null values. They form one group and sort last in both directions.
 The result includes `rows` and a `total` across all matching authorized rows. Use
-`groupBy` for counts per field value and `sum` for numeric totals.
+`groupBy` for counts per field value and `sum` for numeric totals. A sum outside
+the finite number range returns HTTP 400 with `SUM_OUT_OF_RANGE`.
 The plugin scans the requested table in memory before applying `offset` and `limit`
 (default 100). Use it for tables small enough to load in full. Supply `sort` when
 the ordering matters. Database engines can return rows in different orders.
