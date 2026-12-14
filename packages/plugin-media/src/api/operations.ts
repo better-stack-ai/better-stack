@@ -931,15 +931,14 @@ async function restoreFolder(
 }
 
 async function collectFolderSubtree(
-	adapter: Pick<Adapter, "findMany">,
+	adapter: Pick<Adapter, "findMany" | "count">,
 	root: FolderSnapshot,
 ): Promise<FolderSnapshot[]> {
 	const subtree = [root];
 	const seen = new Set([root.id]);
 	for (let index = 0; index < subtree.length; index++) {
-		const children = await adapter.findMany<Folder>({
-			model: "mediaFolder",
-			where: [{ field: "parentId", value: subtree[index]!.id }],
+		const children = await listFolders(adapter, {
+			parentId: subtree[index]!.id,
 		});
 		for (const child of children) {
 			if (seen.has(child.id)) throw staleStateError();

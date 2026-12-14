@@ -146,7 +146,7 @@ export async function getAssetById(
  * @remarks **Security:** Operation authorization and lifecycle hooks are NOT called.
  */
 export async function listFolders(
-	adapter: Adapter,
+	adapter: Pick<Adapter, "findMany" | "count">,
 	params?: FolderListParams,
 ): Promise<Folder[]> {
 	const whereConditions: Array<{
