@@ -28,7 +28,15 @@ export function AssetThumbnail({
 
 function DefaultAssetThumbnail({ asset }: AssetThumbnailProps) {
 	const { router } = useStack();
-	const ImageComponent = router?.Image;
+	return <PickerThumbnail asset={asset} ImageComponent={router?.Image} />;
+}
+
+export function PickerThumbnail({
+	asset,
+	ImageComponent,
+}: AssetThumbnailProps & {
+	ImageComponent?: NonNullable<ReturnType<typeof useStack>["router"]>["Image"];
+}) {
 	return (
 		<div className="flex h-28 items-center justify-center overflow-hidden rounded bg-muted">
 			{isImage(asset.mimeType) ? (

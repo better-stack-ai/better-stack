@@ -15,6 +15,21 @@ They serve two purposes simultaneously:
 
 ---
 
+## Playground builds
+
+Pull requests test the generated app with packed workspace packages whose names
+and versions match the generated dependencies. All other packages come from npm.
+Run this from the root after `pnpm build`. Replace `react-router` with `nextjs`
+or `tanstack` to check the other templates.
+
+```sh
+pnpm -F e2e exec tsx --tsconfig ../playground/tsconfig.json playground-build.mts react-router --pack
+```
+
+For changes to Playground dependencies, publish from the reviewed commit after
+the release gate passes. Rerun all three builds without `--pack` to verify the
+public npm downloads before merging. Pushes to main also run these registry builds.
+
 ## Quick start (Next.js)
 
 ```bash

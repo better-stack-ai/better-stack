@@ -55,7 +55,7 @@ export const kanbanSchema = createDbPlugin("kanban", {
 				type: "string",
 				required: true,
 				references: {
-					model: "kanbanBoard",
+					model: "board",
 					field: "id",
 					onDelete: "cascade",
 				},
@@ -95,7 +95,7 @@ export const kanbanSchema = createDbPlugin("kanban", {
 				type: "string",
 				required: true,
 				references: {
-					model: "kanbanColumn",
+					model: "column",
 					field: "id",
 					onDelete: "cascade",
 				},

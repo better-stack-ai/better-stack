@@ -14,6 +14,7 @@ import {
 	MEDIA_LIFECYCLE_HOOK_MIGRATIONS,
 	MEDIA_QUERY_KEYS,
 	VercelBlobOperationInputSchema,
+	deleteFolder,
 	getAssetById,
 	mediaBackendPlugin,
 	type MediaBackendHooks,
@@ -1159,6 +1160,34 @@ describe("Media operation-first authorization", () => {
 		expect(beforeDelete).not.toHaveBeenCalled();
 		expect(await backend.adapter.count({ model: "mediaFolder" })).toBe(3);
 	});
+	it.each(["operation", "mutation"])(
+		"protects assets beyond the first 100 child folders during a delete %s",
+		async (path) => {
+			const backend = makeBackend({ auth: createAuth(), tenantId: "tenant-a" });
+			const root = await seedFolder(backend);
+			for (let i = 0; i < 100; i++) {
+				await seedFolder(backend, { name: `Child ${i}`, parentId: root.id });
+			}
+			const last = await seedFolder(backend, {
+				name: "Last",
+				parentId: root.id,
+			});
+			const asset = await seedAsset(backend, { folderId: last.id });
+
+			const deletion =
+				path === "operation"
+					? backend
+							.forRequest(request("/delete-tree", { identity: tenantMember }))
+							.operations.media.deleteFolder({ id: root.id })
+					: deleteFolder(backend.adapter, root.id);
+			await expect(deletion).rejects.toThrow("Cannot delete folder");
+			expect(await backend.adapter.count({ model: "mediaFolder" })).toBe(102);
+			expect(await getAssetById(backend.adapter, asset.id)).toMatchObject({
+				folderId: last.id,
+			});
+		},
+	);
+
 	it("rejects a recursive delete when a descendant gains a concurrent child", async () => {
 		let backend: ReturnType<typeof makeBackend>;
 		let descendantId = "";

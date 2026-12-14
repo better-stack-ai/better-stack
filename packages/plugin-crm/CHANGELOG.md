@@ -1,5 +1,15 @@
 # @btst/plugin-crm
 
+## 1.1.1-beta.0
+
+### Patch Changes
+
+- Resolve related CRM records by their schema keys when joining models with custom database names.
+- 8fe89ff: Align the database adapters, backend plugins and generated apps with Better Auth 1.7.30, its utilities 0.5.2 and Better Call 1.4.6. Install the matching BTST database and adapter versions together so strict peer resolution uses one authentication stack.
+- Updated dependencies [8fe89ff]
+  - @btst/plugin-kanban@1.1.1-beta.0
+  - @btst/stack@6.2.4-beta.0
+
 ## 1.1.0
 
 ### Minor Changes

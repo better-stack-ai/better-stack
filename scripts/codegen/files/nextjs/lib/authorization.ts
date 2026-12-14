@@ -19,6 +19,7 @@ import { jobBoardPermissions } from "@btst/plugin-job-board/permissions";
 import { formBuilderPermissions } from "@btst/plugin-form-builder/permissions";
 import { kanbanPermissions } from "@btst/plugin-kanban/permissions";
 import { mediaPermissions } from "@btst/plugin-media/permissions";
+import { tablesPermissions } from "@btst/plugin-tables/permissions";
 import { UI_BUILDER_TYPE_SLUG } from "@btst/plugin-ui-builder";
 import { z } from "zod";
 import { todoPermissions } from "./plugins/todo/permissions";
@@ -87,6 +88,7 @@ export const authorization = defineAuthorization({
 		formBuilderPermissions,
 		kanbanPermissions,
 		mediaPermissions,
+		tablesPermissions,
 		todoPermissions,
 	] as const,
 	rules: ({
@@ -110,8 +112,10 @@ export const authorization = defineAuthorization({
 		forms,
 		kanban,
 		media,
+		tables,
 		todos,
 	}) => [
+		tables.tables.list.when(({ identity }) => identity?.role === "admin"),
 		search.query.read.allow(),
 		notifications.inbox.read.when(({ identity }) => identity !== null),
 		notifications.inbox.markAllAsRead.when(({ identity }) => identity !== null),

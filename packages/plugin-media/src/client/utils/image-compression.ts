@@ -114,6 +114,12 @@ export async function compressImage(
 					return;
 				}
 
+				// Browsers can silently return PNG for an unsupported output format.
+				if (blob.type !== mimeType) {
+					resolve(file);
+					return;
+				}
+
 				// Preserve the original filename, updating extension only if
 				// the output format changed from the source.
 				let name = file.name;

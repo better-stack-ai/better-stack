@@ -34,6 +34,7 @@ const PLUGIN_DESCRIPTIONS: Record<string, string> = {
 	media: "Media library with file upload and management",
 	"route-docs": "Auto-generated route documentation page",
 	"open-api": "OpenAPI spec endpoint at /api/data/reference",
+	tables: "Project tables with row and field permissions",
 };
 
 export function PluginSelector({

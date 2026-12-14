@@ -1,5 +1,15 @@
 # @btst/plugin-media
 
+## 1.1.1-beta.1
+
+### Patch Changes
+
+- Use private S3 storage, the exported media schema and a controlled picker grid with your own upload and authorization flows. Image compression is optional. Folder lists now include results beyond the adapter’s first page, and PostgreSQL migrations create folders before assets.
+
+- 8fe89ff: Align the database adapters, backend plugins and generated apps with Better Auth 1.7.30, its utilities 0.5.2 and Better Call 1.4.6. Install the matching BTST database and adapter versions together so strict peer resolution uses one authentication stack.
+- Updated dependencies [8fe89ff]
+  - @btst/stack@6.2.4-beta.0
+
 ## 1.1.0
 
 ### Minor Changes

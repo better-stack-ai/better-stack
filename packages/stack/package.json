@@ -1,6 +1,6 @@
 {
   "name": "@btst/stack",
-  "version": "6.2.3",
+  "version": "6.2.4-beta.0",
   "description": "A composable, plugin-based library for building full-stack applications.",
   "repository": {
     "type": "git",
@@ -313,13 +313,13 @@
     }
   },
   "dependencies": {
-    "@btst/db": "3.0.1"
+    "@btst/db": "3.0.2-beta.0"
   },
   "peerDependencies": {
     "@btst/yar": ">=1.3.2",
     "@tanstack/react-query": "^5.0.0",
     "@tanstack/react-router": ">=1.0.0",
-    "better-call": "1.4.4",
+    "better-call": "1.4.6",
     "next": ">=15.0.0",
     "react": ">=19.2.6",
     "react-dom": ">=19.2.6",
@@ -340,19 +340,19 @@
     }
   },
   "devDependencies": {
-    "@better-auth/core": "1.7.14",
-    "@better-auth/utils": "0.5.1",
+    "@better-auth/core": "1.7.30",
+    "@better-auth/utils": "0.5.2",
     "@better-fetch/fetch": "1.3.3",
-    "@btst/adapter-memory": "3.0.1",
+    "@btst/adapter-memory": "3.0.2-beta.0",
     "@btst/yar": "1.3.2",
     "@tanstack/react-router": "1.170.46",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
-    "better-auth": "1.7.14",
+    "better-auth": "1.7.30",
     "better-call": "catalog:",
     "jsdom": "^28.1.0",
     "knip": "^5.61.2",
-    "next": "16.4.3",
+    "next": "16.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-error-boundary": "^4.1.2",

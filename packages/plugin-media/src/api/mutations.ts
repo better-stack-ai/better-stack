@@ -1,5 +1,6 @@
 import type { DBAdapter as Adapter } from "@btst/db";
 import type { Asset, Folder } from "../types";
+import { listFolders } from "./getters";
 
 /**
  * Input for creating a new asset record.
@@ -148,10 +149,7 @@ export async function deleteFolder(
 
 	while (queue.length > 0) {
 		const parentId = queue.shift()!;
-		const children = await adapter.findMany<Folder>({
-			model: "mediaFolder",
-			where: [{ field: "parentId", value: parentId, operator: "eq" as const }],
-		});
+		const children = await listFolders(adapter, { parentId });
 		for (const child of children) {
 			allFolderIds.push(child.id);
 			queue.push(child.id);

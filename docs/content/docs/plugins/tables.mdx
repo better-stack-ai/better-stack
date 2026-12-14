@@ -1,0 +1,207 @@
+---
+title: Tables Plugin
+description: Define project tables, query related records and control which rows and fields each caller can use.
+---
+
+import { PluginEvaluatorHeader } from "@/components/plugin-evaluator";
+
+<PluginEvaluatorHeader pluginKey="tables" />
+
+The backend plugin `@btst/plugin-tables` lets each project define its own tables while the app runs.
+The host supplies the authenticated identity, the BTST authorization rules and an access policy
+for each operation. The same checks apply to the HTTP routes and request-scoped server calls.
+
+## Installation
+
+This example uses Kysely (a SQL query builder) with PostgreSQL or Node's built-in SQLite.
+Install the matching versions of BTST, Better Auth and their [database adapters](/databases/adapters).
+
+```sh
+pnpm add -E @btst/stack@6.2.4 @btst/plugin-tables@0.1.0 \
+  @btst/db@3.0.2 @btst/adapter-kysely@3.0.2 \
+  better-auth@1.7.30 @better-auth/core@1.7.30 @better-auth/kysely-adapter@1.7.30 \
+  @better-auth/utils@0.5.2 better-call@1.4.6 kysely@0.29.7 zod@4.6.7
+```
+
+For PostgreSQL, also install the Node driver and its TypeScript declarations.
+
+```sh
+pnpm add -E pg@8.23.1
+pnpm add -DE @types/pg@8.23.1
+```
+
+## Register the backend
+
+The example permits signed-in people to create and query their own travel expenses.
+Pass a server-side function that verifies the session and returns its user or null.
+Never trust a user ID supplied by the caller. The server sets
+the owner on each new record. Callers may only read and write the description and amount.
+
+```ts title="lib/expenses.ts"
+import { createKyselyAdapter as openDatabase } from "@better-auth/kysely-adapter"
+import { createKyselyAdapter } from "@btst/adapter-kysely"
+import { createBackendStack } from "@btst/stack/api"
+import { defineAuthorization } from "@btst/stack/authorization"
+import { createServerAuth } from "@btst/stack/authorization/server"
+import { tablesBackendPlugin, tablesPermissions, tablesSchema } from "@btst/plugin-tables/api"
+import type { BetterAuthOptions } from "better-auth"
+import { getMigrations } from "better-auth/db/migration"
+import { z } from "zod"
+
+export async function expenseStack(
+  database: NonNullable<BetterAuthOptions["database"]>,
+  user: (request: Request) => Promise<{ id: string } | null>,
+) {
+  const { kysely, databaseType } = await openDatabase({ database })
+  if (!kysely || !databaseType) throw new Error("Cannot open database")
+  const migrations = await getMigrations({
+    database,
+    plugins: [{ id: "tables", schema: tablesSchema.schema }],
+  })
+  await migrations.runMigrations()
+
+  const authorization = defineAuthorization({
+    identity: z.object({ id: z.string() }),
+    permissions: [tablesPermissions],
+    rules: ({ tables }) => [
+      tables.records.query.when(({ identity }) => Boolean(identity)),
+      tables.records.create.when(({ identity }) => Boolean(identity)),
+    ],
+  })
+  return createBackendStack({
+    basePath: "/api",
+    auth: createServerAuth({ authorization, getIdentity: ({ request }) => user(request) }),
+    adapter: (schema) => createKyselyAdapter(kysely, schema, { type: databaseType })({}),
+    plugins: {
+      tables: tablesBackendPlugin({
+        access({ identity, projectId, table }) {
+          if (!identity || projectId !== "travel" || table !== "Expenses") return false
+          return {
+            read: ["description", "amount"],
+            write: ["description", "amount"],
+            defaults: { owner: identity.id },
+            allow: (row) => row.owner === identity.id,
+          }
+        },
+      }),
+    },
+  })
+}
+```
+
+Initialize the stack once at startup with your session lookup function `userForRequest`.
+For PostgreSQL, point `DATABASE_URL` at the local or managed database and configure
+the pool with your provider's TLS (encrypted connection) settings.
+
+```ts
+import { Pool } from "pg"
+
+const pool = new Pool({ connectionString: process.env.DATABASE_URL })
+const stack = await expenseStack(pool, userForRequest)
+```
+
+For SQLite on Node 22.18 or later, pass a database handle.
+
+```ts
+import { DatabaseSync } from "node:sqlite"
+
+const db = new DatabaseSync("expenses.sqlite")
+const stack = await expenseStack(db, userForRequest)
+```
+
+The migration creates Better Auth's base tables and the plugin's `tableDefinition`
+and `tableRecord` tables. If you already run Better Auth migrations, register the
+schema alongside your other plugins and run the combined migration once.
+The plugin stores field definitions and record values as JSON text. Defining
+an expense table at runtime adds a definition record without altering the SQL schema.
+
+## Create a table and use it
+
+Create the definition once in a trusted setup job. A duplicate name in the same project
+returns `409 TABLE_EXISTS`.
+
+```ts
+const expenses = { projectId: "travel", table: "Expenses" }
+
+await stack.trusted.tables.createTable({
+  ...expenses,
+  fields: {
+    owner: { type: "text", required: true },
+    description: { type: "text" },
+    amount: { type: "number" },
+  },
+})
+```
+
+Use request-scoped operations for all user activity.
+
+```ts
+const tables = stack.forRequest(request).operations.tables
+await tables.createRecord({ ...expenses, values: { description: "Lunch", amount: 25 } })
+const result = await tables.queryRecords({ ...expenses, sum: "amount" })
+```
+
+A first query by the person who recorded lunch returns one row and a sum of 25.
+Another person's query returns no rows and a sum of zero. A request that supplies
+`owner` fails because the field is absent from the write list.
+
+## Operations
+
+All paths are relative to the stack's base path. Send JSON bodies for writes and queries.
+
+| Operation | Route | Input |
+| --- | --- | --- |
+| `listTables` | `GET /tables` | `projectId` query parameter |
+| `createTable` | `POST /tables` | `projectId`, `table`, `fields` |
+| `createRecord` | `POST /tables/records` | `projectId`, `table`, `values` |
+| `updateRecord` | `PATCH /tables/records` | `projectId`, `table`, `id`, changed `values` |
+| `deleteRecord` | `DELETE /tables/records` | `projectId`, `table`, `id` |
+| `queryRecords` | `POST /tables/query` | `projectId`, `table` and optional query fields below |
+
+Fields can hold text, numbers, booleans or references. Write field names without
+leading or trailing spaces in `fields`, `values` and `where`. A reference such as
+`{ type: "reference", table: "Products" }` holds a record ID in that project's Products table.
+Pass `include: ["product"]` to load the product in `row.related.product`.
+Writing a reference (including a server default) or including a linked record requires
+query access on the related table. A denied operation on that table rejects the request.
+An included record is `null` if it was deleted or falls outside the permitted rows.
+
+Use `where` for exact matches and `sort: { field: "amount", direction: "desc" }` for ordering.
+For optional fields, `where: { amount: null }` matches both missing and explicit
+null values. They form one group and sort last in both directions.
+The result includes `rows` and a `total` across all matching authorized rows. Use
+`groupBy` for counts per field value and `sum` for numeric totals. A sum outside
+the finite number range returns HTTP 400 with `SUM_OUT_OF_RANGE`.
+The plugin scans the requested table in memory before applying `offset` and `limit`
+(default 100). Use it for tables small enough to load in full. Supply `sort` when
+the ordering matters. Database engines can return rows in different orders.
+
+## Access policy
+
+Return `false` to deny an action. An empty policy grants access to all fields and rows
+for that action. Check project membership in the host and restrict `listTables` to
+people allowed to see the project's full definitions. A policy for a mutation also
+controls the fields returned by that mutation. Exclude sensitive fields from both
+the read and write lists. The plugin enforces row and field access in the application
+on every supported adapter. Direct adapter helpers and `stack.trusted` bypass request authorization.
+
+Updates check the current and proposed row. Updates and deletes return `409 RECORD_CHANGED`
+if another writer changed the record between that check and the write. Reload before retrying.
+
+<AutoTypeTable path="../packages/plugin-tables/src/api/operations.ts" name="TablesOptions" />
+
+<AutoTypeTable path="../packages/plugin-tables/src/api/operations.ts" name="RecordAccess" />
+
+## Run the plugin tests
+
+From a Better Stack checkout with dependencies installed, use Node 22 and run the
+memory and SQLite tests. Setting `BTST_TABLES_POSTGRES_URL` adds the same suite on
+PostgreSQL. Use a test database where the role can create and drop schemas. Each
+test creates a uniquely named schema and removes it on completion.
+
+```sh
+pnpm --filter @btst/plugin-tables... build
+pnpm --filter @btst/plugin-tables typecheck
+pnpm --filter @btst/plugin-tables test
+BTST_TABLES_POSTGRES_URL="${TEST_DATABASE_URL:?Set TEST_DATABASE_URL}" pnpm --filter @btst/plugin-tables test
+```

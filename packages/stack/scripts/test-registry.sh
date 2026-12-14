@@ -256,7 +256,7 @@ NODE_EOF
         react-hook-form \
         @hookform/resolvers \
         zod \
-        better-call@1.4.4 \
+        better-call@1.4.6 \
         lucide-react \
         sonner \
         clsx \

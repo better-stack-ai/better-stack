@@ -1,8 +1,9 @@
 import { useDeleteAsset } from "../../hooks/use-media";
 import type { SerializedAsset } from "../../../types";
 import { cn } from "@workspace/ui/lib/utils";
-import { Check, Copy, Trash2 } from "lucide-react";
-import { isImage, formatBytes } from "./utils";
+import { Copy, Trash2 } from "lucide-react";
+import { AssetSummary } from "./picker-grid";
+import { isImage } from "./utils";
 import {
 	PermissionAccess,
 	useNotify,
@@ -101,25 +102,7 @@ export function AssetCard({
 				{/* Thumbnail */}
 				<AssetThumbnail page={page} asset={asset} />
 
-				{/* Name + size */}
-				<div className="mt-1 px-0.5">
-					<p
-						className="truncate text-xs font-medium leading-tight"
-						title={asset.originalName}
-					>
-						{asset.originalName}
-					</p>
-					<p className="text-[10px] text-muted-foreground">
-						{formatBytes(asset.size)}
-					</p>
-				</div>
-
-				{/* Selection indicator */}
-				{selected && (
-					<div className="absolute right-1 top-1 rounded-full bg-primary p-0.5 text-primary-foreground">
-						<Check className="size-3" />
-					</div>
-				)}
+				<AssetSummary asset={asset} selected={selected} />
 
 				<div className="absolute right-1 top-1 hidden gap-1 group-hover:flex">
 					{api?.baseURL ? (

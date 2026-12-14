@@ -146,7 +146,7 @@ export async function getAssetById(
  * @remarks **Security:** Operation authorization and lifecycle hooks are NOT called.
  */
 export async function listFolders(
-	adapter: Adapter,
+	adapter: Pick<Adapter, "findMany" | "count">,
 	params?: FolderListParams,
 ): Promise<Folder[]> {
 	const whereConditions: Array<{
@@ -171,9 +171,14 @@ export async function listFolders(
 		});
 	}
 
+	const where = whereConditions.length > 0 ? whereConditions : undefined;
+	// Folder trees need all matching nodes, including those past the first page.
+	const limit = await adapter.count({ model: "mediaFolder", where });
+	if (!limit) return [];
 	return adapter.findMany<Folder>({
 		model: "mediaFolder",
-		where: whereConditions.length > 0 ? whereConditions : undefined,
+		where,
+		limit,
 		sortBy: { field: "name", direction: "asc" },
 	});
 }

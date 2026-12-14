@@ -666,6 +666,31 @@ mediaBackendPlugin({
 
 <AutoTypeTable path="../packages/plugin-media/src/api/storage-adapter.ts" name="S3StorageAdapter" />
 
+For S3-compatible storage, install `@aws-sdk/client-s3` and
+`@aws-sdk/s3-request-presigner`, import `s3Adapter` from
+`@btst/plugin-media/api/adapters/s3`, and set the client `uploadMode` to `"s3"`.
+
+#### Private S3 files
+
+Use the server-side helper when your application must authorize each read.
+It requires `@aws-sdk/client-s3` with conditional writes for both PUT and COPY
+(tested with 3.1158.0) and a private bucket that enforces those conditions.
+Your application owns the client, checks permissions, and maps version IDs
+to unique object keys. The helper never creates a public URL.
+
+```ts
+import { privateS3Adapter } from "@btst/plugin-media/api/adapters/s3"
+
+const storage = await privateS3Adapter({ client, bucket, prefix: "media" })
+await storage.put(key, { body, length, contentType, checksumSHA256 })
+const result = await storage.get(key, "bytes=0-1023", request.signal)
+```
+
+Pass the SHA-256 digest in base64. Use `head` to check file size, `copy` to
+create an independent version, and `remove` only after checking references.
+The helper accepts simple path segments with letters, digits, dashes,
+underscores and internal periods. Keep display filenames in your database.
+
 #### VercelBlobStorageAdapter
 
 <AutoTypeTable path="../packages/plugin-media/src/api/storage-adapter.ts" name="VercelBlobStorageAdapter" />
@@ -673,10 +698,6 @@ mediaBackendPlugin({
 <Callout type="info">
 BTST's Vercel Blob adapter uses `handleUpload` from `@vercel/blob/client` for the `/media/upload/vercel-blob` token exchange route.
 </Callout>
-
-For S3-compatible storage, install `@aws-sdk/client-s3` and
-`@aws-sdk/s3-request-presigner`, import `s3Adapter` from
-`@btst/plugin-media/api/adapters/s3`, and set the client `uploadMode` to `"s3"`.
 
 For Vercel Blob, install `@vercel/blob` and configure both the backend adapter
 and the optional browser transport:
@@ -760,6 +781,32 @@ Configure media-specific overrides and route lifecycle hooks:
 The full popover-based media browser with Browse, Upload, and URL tabs:
 
 <AutoTypeTable path="../packages/plugin-media/src/client/components/media-picker/index.tsx" name="MediaPicker" />
+
+#### Optional image compression
+
+For a custom upload form, import `compressImage` from `@btst/plugin-media/client`.
+After the user opts in, call `await compressImage(file, { maxWidth: 1600, maxHeight: 1600 })`
+before calculating the file size or checksum. It keeps the original for small
+images, GIFs, SVGs, and unsupported output formats. Validate the resulting file
+on the server as you would any upload.
+
+#### MediaPickerGrid
+
+Use this controlled picker when your app already has its own upload and folder controls.
+Pass only assets the current user may read. The grid runs without a StackProvider,
+keeps additional fields such as a version number on selection, and makes no list or mutation requests.
+The host must check access again when serving each file and saving a selection.
+
+```tsx
+import { MediaPickerGrid } from "@btst/plugin-media/client/components"
+
+<MediaPickerGrid
+  assets={results}
+  accept={["image/*"]}
+  selectedIds={selected ? [selected.id] : []}
+  onSelect={setSelected}
+/>
+```
 
 #### MediaPickerProps
 
@@ -870,6 +917,9 @@ Asset uploads, URL registration, and deletes also refetch inactive asset-list va
 The picker deliberately uses the infinite asset resource directly instead of the core `useSelect` helper: its folder tree, MIME filtering, thumbnails, multi-selection, and paginated grid need the richer Media-specific UI state.
 
 ## Server-side Data Access
+
+For a custom backend, import `mediaSchema` from `@btst/plugin-media/api` and
+include `mediaSchema.schema` in the database migrations for the asset and folder tables.
 
 Use `app.forRequest(request).operations.media` for user-driven calls and `app.trusted.media` for explicitly trusted jobs. Both use the maintained operations; trusted calls skip user authorization but retain validation, tenant resolution, authoritative facts, storage/domain behavior, and hooks. `app.raw.media` contains only the tenant-free SSG `prefetchForRoute` helper.
 

@@ -267,6 +267,16 @@ describe("media getters", () => {
 			expect(result).toEqual([]);
 		});
 
+		it("includes every folder beyond the adapter default page", async () => {
+			for (let i = 0; i < 104; i++) {
+				await adapter.create({
+					model: "mediaFolder",
+					data: makeFolder({ name: `Trips ${i}` }),
+				});
+			}
+			expect(await listFolders(adapter)).toHaveLength(104);
+		});
+
 		it("returns all folders sorted by name", async () => {
 			await adapter.create({
 				model: "mediaFolder",

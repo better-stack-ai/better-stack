@@ -1,6 +1,6 @@
 {
   "name": "@btst/plugin-job-board",
-  "version": "1.1.0",
+  "version": "1.1.1-beta.0",
   "type": "module",
   "description": "CMS-backed Job Board plugin for the BTST core runtime.",
   "license": "MIT",
@@ -134,7 +134,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@btst/db": "3.0.1",
+    "@btst/db": "3.0.2-beta.0",
     "@radix-ui/react-label": "^2.1.17",
     "@radix-ui/react-slot": "^1.5.0",
     "class-variance-authority": "^0.7.1",
@@ -150,10 +150,10 @@
     "rehype-katex": ">=7.0.0",
     "@btst/plugin-cms": "workspace:^",
     "@btst/plugin-form-builder": "workspace:^",
-    "better-call": "1.4.4"
+    "better-call": "1.4.6"
   },
   "peerDependencies": {
-    "@btst/stack": ">=6.2.0 <6.3.0",
+    "@btst/stack": ">=6.2.4-beta.0 <6.2.4",
     "@btst/yar": ">=1.3.2",
     "@tanstack/react-query": "^5.0.0",
     "react": ">=19.2.6",
@@ -171,8 +171,8 @@
     "typescript": "catalog:",
     "unbuild": "catalog:",
     "vitest": "catalog:",
-    "@btst/adapter-memory": "3.0.1",
-    "@btst/db": "3.0.1",
+    "@btst/adapter-memory": "3.0.2-beta.0",
+    "@btst/db": "3.0.2-beta.0",
     "jsdom": "^28.1.0"
   }
 }

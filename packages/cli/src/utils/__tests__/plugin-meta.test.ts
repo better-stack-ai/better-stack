@@ -32,6 +32,7 @@ const releasedPluginKeys = [
 	"media",
 	"route-docs",
 	"open-api",
+	"tables",
 	"better-auth-ui",
 ] as const satisfies readonly PluginKey[];
 
@@ -116,6 +117,14 @@ describe("released plugin decision metadata", () => {
 		expect(decision.externalServices).toEqual([
 			"The optional Scalar reference loads @scalar/api-reference from jsDelivr",
 		]);
+	});
+
+	it("describes Tables as a backend-only plugin with a host policy", () => {
+		const { plugin, decision } = releasedPlugin("tables");
+		expect(decision.topology).toBe("Backend-only");
+		expect(decision.adopterSupplies.join(" ")).toContain("tablesPermissions");
+		expect(plugin.clientImportPath).toBeUndefined();
+		expect(decision.externalServices).toEqual([]);
 	});
 
 	it("states the AI Chat model, persistence, and ownership boundaries", () => {

@@ -1,4 +1,5 @@
 export * from "./plugin";
+export { mediaSchema } from "../db";
 export { MEDIA_LIFECYCLE_HOOK_MIGRATIONS } from "./lifecycle-migrations";
 
 export {

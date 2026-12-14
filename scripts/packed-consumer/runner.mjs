@@ -29,14 +29,14 @@ const REPOSITORY_ROOT = resolve(SCRIPT_DIR, "../..");
 const FIXTURES_DIR = join(SCRIPT_DIR, "fixtures");
 
 export const AUTH_COHORT = Object.freeze({
-	"@better-auth/api-key": "1.7.14",
-	"@better-auth/core": "1.7.14",
-	"@better-auth/passkey": "1.7.14",
-	"@better-auth/utils": "0.5.1",
+	"@better-auth/api-key": "1.7.30",
+	"@better-auth/core": "1.7.30",
+	"@better-auth/passkey": "1.7.30",
+	"@better-auth/utils": "0.5.2",
 	"@better-fetch/fetch": "1.3.3",
-	"@btst/db": "3.0.1",
-	"better-auth": "1.7.14",
-	"better-call": "1.4.4",
+	"@btst/db": "3.0.2-beta.0",
+	"better-auth": "1.7.30",
+	"better-call": "1.4.6",
 });
 
 // Optional Auth integrations may use separate implementation versions.
@@ -51,8 +51,9 @@ function pickVersions(source, names) {
 }
 
 const TESTED_DEPENDENCY_VERSIONS = Object.freeze({
-	"@btst/adapter-memory": "3.0.1",
+	"@btst/adapter-memory": "3.0.2-beta.0",
 	"@ai-sdk/react": "4.0.159",
+	"@aws-sdk/client-s3": "3.1011.0",
 	// Exercise @btst/db's published exact peer contract explicitly. These are
 	// documented peers of @btst/db/Core, not workaround pins for the fixture.
 	...pickVersions(AUTH_COHORT, [
@@ -116,6 +117,7 @@ const DEV_DEPENDENCIES = Object.freeze({
 
 export const FIXTURE_PACKAGES = {
 	search: ["@btst/plugin-search"],
+	tables: ["@btst/plugin-tables"],
 	notifications: ["@btst/plugin-notifications"],
 	"route-docs": ["@btst/plugin-route-docs"],
 	"open-api": ["@btst/plugin-open-api"],
@@ -561,6 +563,7 @@ export function createConsumerManifest({
 				"crm",
 				"school",
 				"search",
+				"tables",
 				"affiliate",
 				"feedback",
 				"calendar",
@@ -575,11 +578,10 @@ export function createConsumerManifest({
 				"ui-builder",
 				"ecommerce",
 			].includes(fixture) || fixture.startsWith("media")
-				? { "@btst/adapter-memory": "3.0.1" }
+				? { "@btst/adapter-memory": "3.0.2-beta.0" }
 				: {}),
 			...(fixture === "media-s3"
 				? {
-						"@aws-sdk/client-s3": "3.1011.0",
 						"@aws-sdk/s3-request-presigner": "3.1011.0",
 					}
 				: {}),

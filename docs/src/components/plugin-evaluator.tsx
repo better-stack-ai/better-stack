@@ -66,6 +66,22 @@ interface EvaluatorCopy {
 }
 
 const evaluatorCopy = {
+	tables: {
+		outcome: "Define tables in each project and let people work with the records they can access.",
+		audience: "Apps where each team chooses its own fields, from task lists to expense reports.",
+		ownership: "Your server decides which projects, rows and fields each person can read or change. Your app supplies the editor.",
+		workflow: [
+			{ label: "Register Tables", detail: "Add the server plugin and apply its database schema." },
+			{ label: "Define a table", detail: "Choose fields and link records within one project." },
+			{ label: "Set permissions", detail: "Check the caller and restrict access to the required rows and fields." },
+			{ label: "Query records", detail: "Filter, sort and calculate totals over the rows the caller can see." },
+		],
+		catalogAction: { label: "Explore Tables", target: "docs" },
+		actions: [
+			{ label: "See how it works", target: "workflow" },
+			{ label: "Install Tables", target: "installation" },
+		],
+	},
 	search: {
 		outcome: "Search public content across the capabilities installed in your application.",
 		audience: "Teams adding shared content discovery to an existing React application.",

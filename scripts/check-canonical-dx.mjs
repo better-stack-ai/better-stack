@@ -91,6 +91,7 @@ const backendPlugins = [
 		hookType: "MediaBackendHooks",
 	},
 	{ factory: "openApiBackendPlugin" },
+	{ factory: "tablesBackendPlugin" },
 ];
 const clientFactories = [
 	"aiChatClientPlugin",
@@ -123,6 +124,7 @@ const pluginIds = [
 	"media",
 	"openApi",
 	"routeDocs",
+	"tables",
 	"uiBuilder",
 ];
 const removedPluginIds = [

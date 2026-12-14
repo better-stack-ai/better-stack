@@ -25,7 +25,7 @@ describe("core-only public imports", () => {
 });
 
 describe("published dependency alignment", () => {
-	it("uses the Better DB release that shares the Better Auth 1.7.14 cohort", async () => {
+	it("uses the Better DB release that shares the Better Auth 1.7.30 cohort", async () => {
 		const manifest = JSON.parse(
 			await readFile(resolve("package.json"), "utf8"),
 		) as {
@@ -34,11 +34,13 @@ describe("published dependency alignment", () => {
 			peerDependencies?: Record<string, string>;
 		};
 
-		expect(manifest.dependencies?.["@btst/db"]).toBe("3.0.1");
-		expect(manifest.devDependencies?.["@btst/adapter-memory"]).toBe("3.0.1");
+		expect(manifest.dependencies?.["@btst/db"]).toBe("3.0.2-beta.0");
+		expect(manifest.devDependencies?.["@btst/adapter-memory"]).toBe(
+			"3.0.2-beta.0",
+		);
 		expect(manifest.devDependencies?.["@btst/yar"]).toBe("1.3.2");
 		expect(manifest.peerDependencies?.["@btst/yar"]).toBe(">=1.3.2");
-		expect(manifest.peerDependencies?.["better-call"]).toBe("1.4.4");
+		expect(manifest.peerDependencies?.["better-call"]).toBe("1.4.6");
 	});
 });
 
