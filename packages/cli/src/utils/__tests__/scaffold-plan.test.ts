@@ -1008,7 +1008,9 @@ describe("scaffold plan", () => {
 					.some((file) => file.content.includes("@btst/plugin-tables")),
 			).toBe(false);
 			expect(plan.cssImports).toEqual([]);
-			expect(plan.extraPackageVersions?.["@btst/plugin-tables"]).toBe("0.1.0-beta.0");
+			expect(plan.extraPackageVersions?.["@btst/plugin-tables"]).toBe(
+				"0.1.0-beta.0",
+			);
 			expect(PLUGIN_ROUTES.tables).toEqual([
 				"/api/data/tables",
 				"/api/data/tables/records",
