@@ -113,14 +113,18 @@ function decode(row: StoredRecord): Values {
 }
 
 function totals(rows: TableRecord[], sum?: string) {
-	return sum
-		? {
-				sum: rows.reduce(
-					(total, row) => total + Number(row.values[sum] ?? 0),
-					0,
-				),
-			}
-		: {};
+	if (!sum) return {};
+	const total = rows.reduce(
+		(value, row) => value + Number(row.values[sum] ?? 0),
+		0,
+	);
+	if (!Number.isFinite(total))
+		throw new OperationHttpError(
+			400,
+			"Sum is out of range",
+			"SUM_OUT_OF_RANGE",
+		);
+	return { sum: total };
 }
 
 function groups(rows: TableRecord[], groupBy: string, sum?: string) {
@@ -138,6 +142,9 @@ function groups(rows: TableRecord[], groupBy: string, sum?: string) {
 	}));
 }
 
+// Multiple stacks can share a memory adapter, which lacks unique indexes.
+const definingByAdapter = new WeakMap<Adapter, Set<string>>();
+
 export function tablesOperations(
 	adapter: Adapter,
 	options: TablesOptions,
@@ -148,8 +155,8 @@ export function tablesOperations(
 		): Promise<unknown>;
 	},
 ) {
-	// Memory adapters do not enforce unique indexes.
-	const defining = new Set<string>();
+	const defining = definingByAdapter.get(adapter) ?? new Set<string>();
+	definingByAdapter.set(adapter, defining);
 	async function access(
 		{ identity, request }: Context,
 		action: Action,
@@ -259,8 +266,22 @@ export function tablesOperations(
 					try {
 						return await insertTable(adapter, ctx.input);
 					} catch (error) {
-						// The database arbitrates concurrent creators on different servers.
-						if (await getTable(adapter, projectId, table)) throw exists;
+						// A failed insert aborts an enclosing PostgreSQL transaction.
+						if (
+							error instanceof Error &&
+							"code" in error &&
+							error.code === "23505"
+						) {
+							if (
+								"constraint" in error &&
+								(error.constraint === "tableDefinition_key_key" ||
+									error.constraint === "tableDefinition_key_uidx")
+							)
+								throw exists;
+							throw error;
+						}
+						if (await getTable(adapter, projectId, table).catch(() => null))
+							throw exists;
 						throw error;
 					}
 				} finally {
@@ -373,16 +394,17 @@ export function tablesOperations(
 						({ values }) =>
 							(!policy.allow || policy.allow(values) === true) &&
 							Object.entries(where).every(
-								([key, value]) => values[key] === value,
+								([key, value]) => (values[key] ?? null) === value,
 							),
 					);
 				if (sort)
 					filtered.sort((left, right) => {
-						const a = left.values[sort.field] ?? "";
-						const b = right.values[sort.field] ?? "";
-						return (
-							(a < b ? -1 : a > b ? 1 : 0) * (sort.direction === "asc" ? 1 : -1)
-						);
+						const a = left.values[sort.field] ?? null;
+						const b = right.values[sort.field] ?? null;
+						if (a === b) return 0;
+						if (a === null) return 1;
+						if (b === null) return -1;
+						return (a < b ? -1 : 1) * (sort.direction === "asc" ? 1 : -1);
 					});
 				const rows: (TableRecord & {
 					related?: Record<string, TableRecord | null>;

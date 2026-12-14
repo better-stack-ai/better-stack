@@ -100,9 +100,14 @@ describe.each(drivers)("%s tables", (driver) => {
 	it("keeps same-named tables independent and protects definitions from direct calls", async () => {
 		const stack = await setup();
 		const tables = stack.trusted.tables;
+		const second = createBackendStack({
+			basePath: "/api",
+			adapter: () => stack.adapter,
+			plugins: { tables: tablesBackendPlugin({ access: () => false }) },
+		});
 		const attempts = await Promise.allSettled([
 			tables.createTable({ ...products, fields }),
-			tables.createTable({ ...products, fields }),
+			second.trusted.tables.createTable({ ...products, fields }),
 		]);
 		expect(
 			attempts.filter((result) => result.status === "fulfilled"),
@@ -123,7 +128,12 @@ describe.each(drivers)("%s tables", (driver) => {
 		).rejects.toMatchObject({ statusCode: 409 });
 		if (driver !== "memory") {
 			// Another server inserts the same key after the preliminary read.
-			vi.spyOn(stack.adapter, "findOne").mockResolvedValueOnce(null);
+			const read = vi
+				.spyOn(stack.adapter, "findOne")
+				.mockResolvedValueOnce(null);
+			// A failed statement aborts the caller's PostgreSQL transaction.
+			if (driver === "postgres")
+				read.mockRejectedValueOnce(new Error("Transaction aborted"));
 			await expect(
 				tables.createTable({ ...products, fields }),
 			).rejects.toMatchObject({ statusCode: 409, code: "TABLE_EXISTS" });
@@ -134,12 +144,45 @@ describe.each(drivers)("%s tables", (driver) => {
 		expect(response.status).toBe(403);
 	});
 
+	it("preserves unrelated insert errors even when a second read would fail", async () => {
+		const stack = await setup();
+		const error = Object.assign(new Error("Primary key conflict"), {
+			code: "23505",
+			constraint: "tableDefinition_pkey",
+		});
+		vi.spyOn(stack.adapter, "create").mockRejectedValueOnce(error);
+		vi.spyOn(stack.adapter, "findOne")
+			.mockResolvedValueOnce(null)
+			.mockRejectedValueOnce(new Error("Transaction aborted"));
+		await expect(
+			stack.trusted.tables.createTable({ ...products, fields }),
+		).rejects.toBe(error);
+	});
+
 	it("rejects unsafe database identifiers at the request boundary", async () => {
 		const stack = await setup(() => ({}));
 		const response = await stack.handler(
 			new Request("https://test.local/api/tables?projectId=warehouse%00"),
 		);
 		expect(response.status).toBe(400);
+	});
+
+	it("rejects padded field keys instead of overwriting definitions, data or filters", async () => {
+		const tables = (await setup()).trusted.tables;
+		await expect(
+			tables.createTable({
+				...products,
+				fields: { ...fields, " cost": { type: "text" } },
+			}),
+		).rejects.toBeInstanceOf(z.ZodError);
+		await tables.createTable({ ...products, fields });
+		const values = { name: "Paper", cost: 2, "cost ": 9 };
+		await expect(
+			tables.createRecord({ ...products, values }),
+		).rejects.toBeInstanceOf(z.ZodError);
+		await expect(
+			tables.queryRecords({ ...products, where: values }),
+		).rejects.toBeInstanceOf(z.ZodError);
 	});
 
 	it("applies linked-table permissions to server defaults and explicit references", async () => {
@@ -244,6 +287,72 @@ describe.each(drivers)("%s tables", (driver) => {
 		await expect(
 			ops.queryRecords({ ...expenses, sum: "cost" }),
 		).rejects.toMatchObject({ statusCode: 403 });
+	});
+
+	it("groups and filters unset fields as null and sorts them after zero and false", async () => {
+		const stack = await setup(() => ({
+			allow: (row) => row.name !== "Hidden",
+		}));
+		const admin = stack.trusted.tables;
+		await admin.createTable({
+			...products,
+			fields: { ...fields, active: { type: "boolean" } },
+		});
+		const records: Values[] = [
+			{ name: "Missing" },
+			{ name: "Hidden" },
+			{ name: "Null", cost: null, active: null },
+			{ name: "Free", cost: 0, active: false },
+			{ name: "Paid", cost: 1, active: true },
+		];
+		for (const values of records)
+			await admin.createRecord({ ...products, values });
+		const ops = stack.forRequest(new Request("https://test.local")).operations
+			.tables;
+		const result = await ops.queryRecords({
+			...products,
+			where: { cost: null },
+			groupBy: "cost",
+		});
+		expect(result.groups).toEqual([{ key: null, count: 2 }]);
+		expect(result.total).toBe(2);
+		const costs = await ops.queryRecords({
+			...products,
+			sort: { field: "cost", direction: "asc" },
+		});
+		expect(costs.rows.map((row) => row.values.cost ?? null)).toEqual([
+			0,
+			1,
+			null,
+			null,
+		]);
+		const flags = await ops.queryRecords({
+			...products,
+			sort: { field: "active", direction: "desc" },
+		});
+		expect(flags.rows.map((row) => row.values.active ?? null)).toEqual([
+			true,
+			false,
+			null,
+			null,
+		]);
+	});
+
+	it("reports a numeric range error instead of serializing an infinite total as null", async () => {
+		const stack = await setup(() => ({}));
+		const tables = stack.trusted.tables;
+		await tables.createTable({ ...products, fields });
+		for (const name of ["Ink", "Paper"])
+			await tables.createRecord({ ...products, values: { name, cost: 1e308 } });
+		const response = await stack.handler(
+			new Request("https://test.local/api/tables/query", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ ...products, sum: "cost" }),
+			}),
+		);
+		expect(response.status).toBe(400);
+		expect(await response.json()).toMatchObject({ code: "SUM_OUT_OF_RANGE" });
 	});
 
 	it("checks existing and proposed records and refuses stale writes", async () => {

@@ -12,6 +12,11 @@ const name = z
 	.max(100)
 	.refine(isDatabaseText)
 	.refine((s) => !Object.hasOwn(Object.prototype, s) && s !== "prototype");
+// Trimming object keys can silently merge two distinct fields.
+const fieldKey = z
+	.string()
+	.refine((s) => s === s.trim(), "Remove whitespace around the field name")
+	.pipe(name);
 const field = z.union([
 	z.strictObject({
 		type: z.enum(["text", "number", "boolean"]),
@@ -28,14 +33,14 @@ export const project = z.strictObject({ projectId: name });
 export const target = project.extend({ table: name });
 export const definition = target.extend({
 	fields: z
-		.record(name, field)
+		.record(fieldKey, field)
 		.refine((fields) => Object.keys(fields).length > 0),
 });
 
 export type Table = z.infer<typeof definition> & { id: string };
 
 const values = z.record(
-	name,
+	fieldKey,
 	z.union([z.string(), z.number(), z.boolean(), z.null()]),
 );
 export const record = target.extend({ values });
