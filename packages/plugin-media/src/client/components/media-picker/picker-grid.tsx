@@ -66,7 +66,7 @@ export function MediaPickerGrid<T extends SerializedAsset>({
 							key={asset.id}
 							type="button"
 							className="relative min-w-0 rounded-md border bg-muted/30 p-1 text-left hover:border-ring aria-pressed:ring-1 aria-pressed:ring-ring"
-							aria-label={asset.originalName}
+							aria-label={`${asset.originalName} ${formatBytes(asset.size)}`}
 							aria-pressed={selected}
 							onClick={() => onSelect(asset)}
 						>

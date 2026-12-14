@@ -33,6 +33,7 @@ it("selects an authorized version without a provider or a second request", async
 		const buttons = container.querySelectorAll("button");
 		expect(buttons).toHaveLength(1);
 		expect(container.textContent).toContain("63.1 KB");
+		expect(buttons[0]?.getAttribute("aria-label")).toBe("sun.png 63.1 KB");
 		expect(buttons[0]?.getAttribute("aria-pressed")).toBe("true");
 		expect(container.querySelector("img")?.getAttribute("src")).toBe(photo.url);
 		buttons[0]?.click();
