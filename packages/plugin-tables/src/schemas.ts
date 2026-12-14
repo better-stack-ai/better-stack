@@ -1,10 +1,16 @@
 import { z } from "zod";
 
+// PostgreSQL rejects NUL, and drivers can replace unpaired surrogates.
+export function isDatabaseText(value: string) {
+	return !value.includes("\0") && value.isWellFormed();
+}
+
 const name = z
 	.string()
 	.trim()
 	.min(1)
 	.max(100)
+	.refine(isDatabaseText)
 	.refine((s) => !Object.hasOwn(Object.prototype, s) && s !== "prototype");
 const field = z.union([
 	z.strictObject({
@@ -48,5 +54,7 @@ export const query = target.extend({
 export type Target = z.infer<typeof target>;
 export type Values = z.infer<typeof values>;
 export type TableRecord = { id: string; values: Values };
-export const recordId = target.extend({ id: z.string().min(1) });
+export const recordId = target.extend({
+	id: z.string().min(1).refine(isDatabaseText),
+});
 export const patch = recordId.extend({ values });

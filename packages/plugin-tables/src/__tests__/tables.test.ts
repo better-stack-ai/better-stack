@@ -7,12 +7,15 @@ import { defineAuthorization } from "@btst/stack/authorization";
 import { createServerAuth } from "@btst/stack/authorization/server";
 import { createBackendStack } from "@btst/stack/api";
 import { getMigrations } from "better-auth/db/migration";
-import { afterEach, describe, expect, it } from "vitest";
+import { Kysely, PostgresDialect } from "kysely";
+import { Pool } from "pg";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import {
 	tablesBackendPlugin,
 	tablesPermissions,
 	tablesSchema,
 	type TablesOptions,
+	type Values,
 } from "../api";
 
 const products = { projectId: "warehouse", table: "Products" };
@@ -21,10 +24,33 @@ const fields = {
 	cost: { type: "number" },
 } as const;
 
-describe.each(["memory", "sqlite"])("%s tables", (driver) => {
-	let database: DatabaseSync | undefined;
-	afterEach(() => database?.close());
+const postgresUrl = process.env.BTST_TABLES_POSTGRES_URL;
+const drivers = ["memory", "sqlite"];
+if (postgresUrl) drivers.push("postgres");
 
+function testDatabase(driver: string) {
+	if (driver === "sqlite") {
+		const database = new DatabaseSync(":memory:");
+		onTestFinished(() => database.close());
+		return database;
+	}
+	const db = new Kysely({
+		dialect: new PostgresDialect({
+			pool: new Pool({ connectionString: postgresUrl }),
+		}),
+	});
+	const schemaName = `tables_${crypto.randomUUID().replaceAll("-", "")}`;
+	onTestFinished(async () => {
+		try {
+			await db.schema.dropSchema(schemaName).ifExists().cascade().execute();
+		} finally {
+			await db.destroy();
+		}
+	});
+	return { db, type: "postgres" as const, schemaName };
+}
+
+describe.each(drivers)("%s tables", (driver) => {
 	async function setup(access: TablesOptions["access"] = () => false) {
 		const plugins = { tables: tablesBackendPlugin({ access }) };
 		const basePath = "/api";
@@ -34,7 +60,8 @@ describe.each(["memory", "sqlite"])("%s tables", (driver) => {
 			rules: ({ tables }) => [
 				tables.tables.list.when(() => true),
 				tables.records.query.when(
-					({ facts }) => facts.projectId === "warehouse",
+					({ facts }) =>
+						facts.projectId === "warehouse" && facts.table !== "Restricted",
 				),
 				tables.records.create.when(() => true),
 				tables.records.update.when(() => true),
@@ -53,20 +80,20 @@ describe.each(["memory", "sqlite"])("%s tables", (driver) => {
 				adapter: (schema) => createMemoryAdapter(schema)({}),
 			});
 		}
-		database = new DatabaseSync(":memory:");
+		const database = testDatabase(driver);
 		const migrations = await getMigrations({
 			database,
 			plugins: [{ id: "tables", schema: tablesSchema.schema }],
 		});
 		await migrations.runMigrations();
-		const { kysely } = await openDatabase({ database });
-		if (!kysely) throw new Error("Cannot open SQLite");
+		const { kysely, databaseType } = await openDatabase({ database });
+		if (!kysely || !databaseType) throw new Error(`Cannot open ${driver}`);
 		return createBackendStack({
 			plugins,
 			auth,
 			basePath,
 			adapter: (schema) =>
-				createKyselyAdapter(kysely, schema, { type: "sqlite" })({}),
+				createKyselyAdapter(kysely, schema, { type: databaseType })({}),
 		});
 	}
 
@@ -94,10 +121,66 @@ describe.each(["memory", "sqlite"])("%s tables", (driver) => {
 		await expect(
 			tables.createTable({ ...products, fields }),
 		).rejects.toMatchObject({ statusCode: 409 });
+		if (driver !== "memory") {
+			// Another server inserts the same key after the preliminary read.
+			vi.spyOn(stack.adapter, "findOne").mockResolvedValueOnce(null);
+			await expect(
+				tables.createTable({ ...products, fields }),
+			).rejects.toMatchObject({ statusCode: 409, code: "TABLE_EXISTS" });
+		}
 		const response = await stack.handler(
 			new Request("https://test.local/api/tables?projectId=warehouse"),
 		);
 		expect(response.status).toBe(403);
+	});
+
+	it("rejects unsafe database identifiers at the request boundary", async () => {
+		const stack = await setup(() => ({}));
+		const response = await stack.handler(
+			new Request("https://test.local/api/tables?projectId=warehouse%00"),
+		);
+		expect(response.status).toBe(400);
+	});
+
+	it("applies linked-table permissions to server defaults and explicit references", async () => {
+		const restricted = { ...products, table: "Restricted" };
+		let defaultId: string;
+		const stack = await setup(({ table }) =>
+			table === products.table ? { defaults: { supplier: defaultId } } : {},
+		);
+		const admin = stack.trusted.tables;
+		await admin.createTable({ ...restricted, fields });
+		const supplier = await admin.createRecord({
+			...restricted,
+			values: { name: "Secret" },
+		});
+		defaultId = supplier.id;
+		await admin.createTable({
+			...products,
+			fields: { supplier: { type: "reference", table: restricted.table } },
+		});
+		const ops = stack.forRequest(new Request("https://test.local")).operations
+			.tables;
+		const attempts: Values[] = [{}, { supplier: supplier.id }];
+		for (const values of attempts) {
+			await expect(
+				ops.createRecord({ ...products, values }),
+			).rejects.toMatchObject({ statusCode: 403 });
+		}
+		await expect(
+			ops.queryRecords({ ...products, include: ["supplier"] }),
+		).rejects.toMatchObject({ statusCode: 403 });
+		expect((await admin.queryRecords(products)).rows).toEqual([]);
+	});
+
+	it("validates server defaults against the table definition", async () => {
+		const stack = await setup(() => ({ defaults: { owner: "alex" } }));
+		await stack.trusted.tables.createTable({ ...products, fields });
+		const ops = stack.forRequest(new Request("https://test.local")).operations
+			.tables;
+		await expect(
+			ops.createRecord({ ...products, values: { name: "Ink" } }),
+		).rejects.toMatchObject({ statusCode: 400, code: "INVALID_FIELD" });
 	});
 
 	it("restricts fields on writes and rows before filtering, sorting and totals", async () => {
@@ -188,17 +271,31 @@ describe.each(["memory", "sqlite"])("%s tables", (driver) => {
 		await expect(
 			ops.updateRecord({ ...products, id, values: { cost: 500 } }),
 		).rejects.toMatchObject({ statusCode: 403 });
-		const updates = await Promise.allSettled(
-			[10, 20].map((cost) =>
-				ops.updateRecord({ ...products, id, values: { cost } }),
-			),
+		// Commit another write after the authorized read, before the guarded write.
+		const update = stack.adapter.updateMany.bind(stack.adapter);
+		vi.spyOn(stack.adapter, "updateMany").mockImplementationOnce(
+			async (args) => {
+				await admin.updateRecord({ ...products, id, values: { cost: 120 } });
+				return update(args);
+			},
 		);
-		expect(
-			updates.filter((result) => result.status === "fulfilled"),
-		).toHaveLength(1);
-		expect(
-			updates.find((result) => result.status === "rejected")?.reason,
-		).toMatchObject({ statusCode: 409 });
+		await expect(
+			ops.updateRecord({ ...products, id, values: { cost: 10 } }),
+		).rejects.toMatchObject({ statusCode: 409 });
+		await expect(ops.deleteRecord({ ...products, id })).rejects.toMatchObject({
+			statusCode: 403,
+		});
+		await admin.updateRecord({ ...products, id, values: { cost: 20 } });
+		const remove = stack.adapter.deleteMany.bind(stack.adapter);
+		vi.spyOn(stack.adapter, "deleteMany").mockImplementationOnce(
+			async (args) => {
+				await admin.updateRecord({ ...products, id, values: { cost: 30 } });
+				return remove(args);
+			},
+		);
+		await expect(ops.deleteRecord({ ...products, id })).rejects.toMatchObject({
+			statusCode: 409,
+		});
 		await ops.deleteRecord({ ...products, id });
 		expect((await admin.queryRecords(products)).rows).toEqual([expensive]);
 	});

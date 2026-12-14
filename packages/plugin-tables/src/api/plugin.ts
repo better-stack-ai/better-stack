@@ -14,7 +14,8 @@ export const tablesBackendPlugin = (options: TablesOptions) =>
 	defineBackendPlugin({
 		id: "tables",
 		dbPlugin: tablesSchema,
-		operations: (adapter) => tablesOperations(adapter, options),
+		operations: (adapter, context) =>
+			tablesOperations(adapter, options, context?.auth),
 		routes: (_adapter, _context, operations) => ({
 			listTables: createEndpoint(
 				"/tables",

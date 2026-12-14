@@ -7,6 +7,7 @@ import {
 import { tablesPermissions as permissions } from "../permissions";
 import {
 	definition,
+	isDatabaseText,
 	project,
 	query,
 	record,
@@ -89,12 +90,11 @@ function validate(table: Table, values: Values, access: RecordAccess) {
 		const value = values[name];
 		if (value == null) {
 			if (field.required) invalid(name);
-		} else if (
-			typeof value !==
-			(field.type === "text" || field.type === "reference"
-				? "string"
-				: field.type)
-		)
+		} else if (field.type === "reference") {
+			if (typeof value !== "string" || !isDatabaseText(value)) invalid(name);
+		} else if (field.type === "number") {
+			if (!Number.isFinite(value)) invalid(name);
+		} else if (typeof value !== (field.type === "text" ? "string" : "boolean"))
 			invalid(name);
 	}
 	if (access.allow && access.allow(values) !== true) forbidden();
@@ -138,7 +138,16 @@ function groups(rows: TableRecord[], groupBy: string, sum?: string) {
 	}));
 }
 
-export function tablesOperations(adapter: Adapter, options: TablesOptions) {
+export function tablesOperations(
+	adapter: Adapter,
+	options: TablesOptions,
+	auth?: {
+		authorize(
+			request: Request,
+			permission: ReturnType<typeof permissions.records.query>,
+		): Promise<unknown>;
+	},
+) {
 	// Memory adapters do not enforce unique indexes.
 	const defining = new Set<string>();
 	async function access(
@@ -169,34 +178,27 @@ export function tablesOperations(adapter: Adapter, options: TablesOptions) {
 			throw new OperationHttpError(404, "Table not found", "TABLE_NOT_FOUND");
 		return { policy, schema };
 	}
-	async function linkPermissions({
-		input,
-	}: {
-		input: Target & { values?: Values; include?: readonly string[] };
-	}) {
-		const links = input.include ?? Object.keys(input.values ?? {});
-		if (!links.length) return [];
-		const definition = await getTable(adapter, input.projectId, input.table);
-		return links.flatMap((key) => {
-			const field = definition?.fields[key];
-			return field?.type === "reference"
-				? [
-						permissions.records.query({
-							projectId: input.projectId,
-							table: field.table,
-						}),
-					]
-				: [];
-		});
+	async function resolveReference(
+		ctx: Context,
+		projectId: string,
+		table: string,
+	) {
+		// Some links come from the host policy, after initial input authorization.
+		const target = { projectId, table };
+		if (ctx.request && auth)
+			await auth.authorize(ctx.request, permissions.records.query(target));
+		return resolve(ctx, "queryRecords", target);
 	}
 	async function checkReferences(ctx: Context, schema: Table, values: Values) {
 		for (const [key, id] of Object.entries(values)) {
 			const field = schema.fields[key];
-			if (field?.type !== "reference" || id == null) continue;
-			const related = await resolve(ctx, "queryRecords", {
-				projectId: schema.projectId,
-				table: field.table,
-			});
+			if (field?.type !== "reference") continue;
+			const related = await resolveReference(
+				ctx,
+				schema.projectId,
+				field.table,
+			);
+			if (id == null) continue;
 			const row = await findRecord(adapter, related.schema.id, String(id));
 			if (
 				!row ||
@@ -254,7 +256,13 @@ export function tablesOperations(adapter: Adapter, options: TablesOptions) {
 				defining.add(key);
 				try {
 					if (await getTable(adapter, projectId, table)) throw exists;
-					return await insertTable(adapter, ctx.input);
+					try {
+						return await insertTable(adapter, ctx.input);
+					} catch (error) {
+						// The database arbitrates concurrent creators on different servers.
+						if (await getTable(adapter, projectId, table)) throw exists;
+						throw error;
+					}
 				} finally {
 					defining.delete(key);
 				}
@@ -273,7 +281,6 @@ export function tablesOperations(adapter: Adapter, options: TablesOptions) {
 			input: record,
 			permission: permissions.records.create,
 			facts,
-			additionalPermissions: linkPermissions,
 			execute: async (ctx) => {
 				const { policy, schema } = await resolve(
 					ctx,
@@ -281,6 +288,7 @@ export function tablesOperations(adapter: Adapter, options: TablesOptions) {
 					ctx.input,
 				);
 				checkFields(schema, Object.keys(ctx.input.values), policy.write);
+				if (policy.defaults) checkFields(schema, Object.keys(policy.defaults));
 				const values = { ...policy.defaults, ...ctx.input.values };
 				validate(schema, values, policy);
 				await checkReferences(ctx, schema, values);
@@ -292,7 +300,6 @@ export function tablesOperations(adapter: Adapter, options: TablesOptions) {
 			input: patch,
 			permission: permissions.records.update,
 			facts,
-			additionalPermissions: linkPermissions,
 			execute: async (ctx) => {
 				const { policy, schema, row } = await editable(
 					ctx,
@@ -321,7 +328,6 @@ export function tablesOperations(adapter: Adapter, options: TablesOptions) {
 			input: query,
 			permission: permissions.records.query,
 			facts,
-			additionalPermissions: linkPermissions,
 			execute: async (ctx) => {
 				const { policy, schema } = await resolve(
 					ctx,
@@ -349,6 +355,17 @@ export function tablesOperations(adapter: Adapter, options: TablesOptions) {
 					policy.read,
 				);
 				if (sum && schema.fields[sum]?.type !== "number") invalid(sum);
+				const relations = [];
+				for (const key of new Set(include)) {
+					const field = schema.fields[key];
+					if (field?.type !== "reference") invalid(key);
+					const related = await resolveReference(
+						ctx,
+						schema.projectId,
+						field.table,
+					);
+					relations.push({ key, related });
+				}
 				const records = await listRecords(adapter, schema.id);
 				const filtered = records
 					.map((row) => ({ id: row.id, values: decode(row) }))
@@ -372,13 +389,7 @@ export function tablesOperations(adapter: Adapter, options: TablesOptions) {
 				})[] = filtered
 					.slice(offset, offset + limit)
 					.map(({ id, values }) => ({ id, values: visible(values, policy) }));
-				for (const key of include) {
-					const field = schema.fields[key];
-					if (field?.type !== "reference") invalid(key);
-					const related = await resolve(ctx, "queryRecords", {
-						projectId: schema.projectId,
-						table: field.table,
-					});
+				for (const { key, related } of relations) {
 					const links = new Map<string, TableRecord | null>();
 					for (const row of rows) {
 						const id = row.values[key];
