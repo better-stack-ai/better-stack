@@ -21,7 +21,7 @@ export function AssetSummary({
 					title={asset.originalName}
 				>
 					{asset.originalName}
-				</p>
+				</p>{" "}
 				<p className="text-[10px] text-muted-foreground">
 					{formatBytes(asset.size)}
 				</p>
