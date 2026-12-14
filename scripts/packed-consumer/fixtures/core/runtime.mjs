@@ -37,6 +37,7 @@ for (const name of [
 	"open-api",
 	"route-docs",
 	"school",
+	"tables",
 	"ui-builder",
 ]) {
 	assert.throws(() =>

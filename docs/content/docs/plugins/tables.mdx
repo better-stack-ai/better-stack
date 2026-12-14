@@ -3,6 +3,10 @@ title: Tables Plugin
 description: Define project tables, query related records and control which rows and fields each caller can use.
 ---
 
+import { PluginEvaluatorHeader } from "@/components/plugin-evaluator";
+
+<PluginEvaluatorHeader pluginKey="tables" />
+
 The backend plugin `@btst/plugin-tables` lets each project define its own tables while the app runs.
 The host supplies the authenticated identity, the BTST authorization rules and an access policy
 for each operation. The same checks apply to the HTTP routes and request-scoped server calls.
