@@ -678,6 +678,27 @@ For S3-compatible storage, install `@aws-sdk/client-s3` and
 `@aws-sdk/s3-request-presigner`, import `s3Adapter` from
 `@btst/plugin-media/api/adapters/s3`, and set the client `uploadMode` to `"s3"`.
 
+#### Private S3 files
+
+Use the server-side helper when your application must authorize each read.
+It requires `@aws-sdk/client-s3` with conditional writes for both PUT and COPY
+(tested with 3.1158.0) and a private bucket that enforces those conditions.
+Your application owns the client, checks permissions, and maps version IDs
+to unique object keys. The helper never creates a public URL.
+
+```ts
+import { privateS3Adapter } from "@btst/plugin-media/api/adapters/s3"
+
+const storage = await privateS3Adapter({ client, bucket, prefix: "media" })
+await storage.put(key, { body, length, contentType, checksumSHA256 })
+const result = await storage.get(key, "bytes=0-1023", request.signal)
+```
+
+Pass the SHA-256 digest in base64. Use `head` to check file size, `copy` to
+create an independent version, and `remove` only after checking references.
+The helper accepts simple path segments with letters, digits, dashes,
+underscores and internal periods. Keep display filenames in your database.
+
 For Vercel Blob, install `@vercel/blob` and configure both the backend adapter
 and the optional browser transport:
 

@@ -15,7 +15,7 @@ it("selects an authorized version without a provider or a second request", async
 		originalName: "sun.png",
 		mimeType: "image/png",
 		createdAt: "2026-03-02",
-		size: 1234,
+		size: 63138,
 		url: "/private/2.png",
 		version: 2,
 	};
@@ -32,6 +32,7 @@ it("selects an authorized version without a provider or a second request", async
 		});
 		const buttons = container.querySelectorAll("button");
 		expect(buttons).toHaveLength(1);
+		expect(container.textContent).toContain("63.1 KB");
 		expect(buttons[0]?.getAttribute("aria-pressed")).toBe("true");
 		expect(container.querySelector("img")?.getAttribute("src")).toBe(photo.url);
 		buttons[0]?.click();

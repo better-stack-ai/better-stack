@@ -196,3 +196,89 @@ export function s3Adapter(options: S3StorageAdapterOptions): S3StorageAdapter {
 		},
 	};
 }
+
+export class InvalidObjectKeyError extends Error {
+	constructor() {
+		super("Invalid private S3 object key");
+	}
+}
+
+/**
+ * Server-side operations for private, immutable uploads. The caller owns the
+ * client and authorizes each operation. No public or presigned URL is issued.
+ */
+export async function privateS3Adapter(options: {
+	client: import("@aws-sdk/client-s3").S3Client;
+	bucket: string;
+	prefix?: string;
+}) {
+	const { client, bucket: Bucket, prefix = "" } = options;
+	const {
+		PutObjectCommand,
+		CopyObjectCommand,
+		DeleteObjectCommand,
+		HeadObjectCommand,
+		GetObjectCommand,
+	} = await import("@aws-sdk/client-s3");
+	function validate(path: string) {
+		if (
+			!path
+				.split("/")
+				.every((part) => /^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*$/.test(part))
+		) {
+			throw new InvalidObjectKeyError();
+		}
+	}
+	const root = prefix.replace(/\/$/, "");
+	if (prefix) validate(root);
+	function key(id: string) {
+		validate(id);
+		return { Bucket, Key: root ? `${root}/${id}` : id };
+	}
+	return {
+		async put(
+			id: string,
+			file: {
+				body: NonNullable<
+					import("@aws-sdk/client-s3").PutObjectCommandInput["Body"]
+				>;
+				length: number;
+				contentType: string;
+				checksumSHA256: string;
+			},
+		) {
+			await client.send(
+				new PutObjectCommand({
+					...key(id),
+					Body: file.body,
+					ContentLength: file.length,
+					ContentType: file.contentType,
+					ChecksumSHA256: file.checksumSHA256,
+					IfNoneMatch: "*",
+				}),
+			);
+		},
+		async copy(id: string, destination: string) {
+			await client.send(
+				new CopyObjectCommand({
+					...key(destination),
+					CopySource: `${Bucket}/${key(id).Key}`,
+					IfNoneMatch: "*",
+				}),
+			);
+		},
+		head(id: string, signal?: AbortSignal) {
+			return client.send(new HeadObjectCommand(key(id)), {
+				abortSignal: signal,
+			});
+		},
+		get(id: string, range?: string, signal?: AbortSignal) {
+			return client.send(new GetObjectCommand({ ...key(id), Range: range }), {
+				abortSignal: signal,
+			});
+		},
+		async remove(id: string) {
+			await client.send(new DeleteObjectCommand(key(id)));
+		},
+	};
+}
