@@ -14,17 +14,15 @@ resource files remain on your chosen hosting service.
 
 ## Setup
 
-The Codegen 6.2 beta adds CMS automatically when you select School.
-The versions below are prepared in this branch and have not been published;
-use locally packed packages until release.
+Codegen adds CMS automatically when you select School.
 
 ```bash
-npx @btst/codegen@6.2.0 init --plugins school
+npx @btst/codegen@6.2.3 init --plugins school
 ```
 
-For manual setup, use `@btst/plugin-school@2.1.1`, `@btst/plugin-cms@1.2.0`,
-and `@btst/stack@6.2.0` together. School requires Core `>=6.2.0 <6.3.0` and
-CMS `^1.2.0`. Register the course content type and both backend plugins:
+For manual setup, use `@btst/plugin-school@2.1.2`, `@btst/plugin-cms@1.3.1`,
+and `@btst/stack@6.2.4` together. School requires Core `>=6.2.4 <6.3.0` and
+CMS `^1.3.1`. Register the course content type and both backend plugins:
 
 ```ts title="lib/stack.ts"
 import { createBackendStack } from "@btst/stack/api"

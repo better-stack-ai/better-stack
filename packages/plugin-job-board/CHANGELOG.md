@@ -1,5 +1,15 @@
 # @btst/plugin-job-board
 
+## 1.1.1
+
+### Patch Changes
+
+- 8fe89ff: Align the database adapters, backend plugins and generated apps with Better Auth 1.7.30, its utilities 0.5.2 and Better Call 1.4.6. Install the matching BTST database and adapter versions together so strict peer resolution uses one authentication stack.
+- Updated dependencies [8fe89ff]
+  - @btst/plugin-cms@1.3.1
+  - @btst/plugin-form-builder@1.2.1
+  - @btst/stack@6.2.4
+
 ## 1.1.1-beta.0
 
 ### Patch Changes

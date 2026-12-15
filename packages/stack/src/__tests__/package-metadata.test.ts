@@ -34,10 +34,8 @@ describe("published dependency alignment", () => {
 			peerDependencies?: Record<string, string>;
 		};
 
-		expect(manifest.dependencies?.["@btst/db"]).toBe("3.0.2-beta.0");
-		expect(manifest.devDependencies?.["@btst/adapter-memory"]).toBe(
-			"3.0.2-beta.0",
-		);
+		expect(manifest.dependencies?.["@btst/db"]).toBe("3.0.2");
+		expect(manifest.devDependencies?.["@btst/adapter-memory"]).toBe("3.0.2");
 		expect(manifest.devDependencies?.["@btst/yar"]).toBe("1.3.2");
 		expect(manifest.peerDependencies?.["@btst/yar"]).toBe(">=1.3.2");
 		expect(manifest.peerDependencies?.["better-call"]).toBe("1.4.6");

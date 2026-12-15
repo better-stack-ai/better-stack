@@ -8,7 +8,7 @@ import { PluginEvaluatorHeader } from "@/components/plugin-evaluator";
 <PluginEvaluatorHeader pluginKey="search" />
 
 Search adds a `/search?q=...` results route and an embeddable discovery dialog.
-Install `@btst/plugin-search@1.0.0` with the [current Core](/release-6-2). Search has no runtime
+Install `@btst/plugin-search@1.3.1` with the [current Core](/release-6-2). Search has no runtime
 dependency on Blog, CMS, School, Ecommerce, or a hosted search service.
 
 ## Installation
@@ -340,7 +340,7 @@ categories; subtype badges are presentation choices and do not affect relevance.
 
 Blog's `(published, createdAt)` and CMS's `(contentTypeId, createdAt)` baseline
 indexes live in plugin schema metadata and flow through `@btst/codegen generate`
-(and its pinned `@btst/cli@3.0.1` delegate). Regenerate and apply an ORM migration
+(and its pinned `@btst/cli@3.0.2` delegate). Regenerate and apply an ORM migration
 for an existing database. These indexes support actual equality filters and
 ordering; they do not index substring text or JSON aliases. Application-specific
 normalized fields and indexes remain application-owned.

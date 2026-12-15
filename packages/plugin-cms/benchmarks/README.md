@@ -98,8 +98,8 @@ boundary. Final content ordering remains the existing JavaScript comparison.
 From `packages/plugin-cms`, verify the pinned generator against the real schema:
 
 ```sh
-npx --yes @btst/cli@3.0.1 generate --config=benchmarks/schema.config.ts --output=/tmp/cms-schema.prisma --orm=prisma --yes
-npx --yes @btst/cli@3.0.1 generate --config=benchmarks/schema.config.ts --output=/tmp/cms-schema.ts --orm=drizzle --yes
+npx --yes @btst/cli@3.0.2 generate --config=benchmarks/schema.config.ts --output=/tmp/cms-schema.prisma --orm=prisma --yes
+npx --yes @btst/cli@3.0.2 generate --config=benchmarks/schema.config.ts --output=/tmp/cms-schema.ts --orm=drizzle --yes
 ```
 
 Drizzle generation requires the consumer's compatible `drizzle-orm` peer.

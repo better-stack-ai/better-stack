@@ -33,7 +33,7 @@ function buildNextjsProjectFiles(
 	const baseDependencies: Record<string, string> = {
 		"@btst/stack": TESTED_INSTALLATION_SET["@btst/stack"],
 		sonner: "2.0.7",
-		"@btst/adapter-memory": "3.0.2-beta.0",
+		"@btst/adapter-memory": "3.0.2",
 		"better-auth": "1.7.30",
 		"@better-auth/core": "1.7.30",
 		"@better-auth/utils": "0.5.2",
@@ -442,7 +442,7 @@ function buildReactRouterProjectFiles(
 		]),
 	);
 	const baseDependencies: Record<string, string> = {
-		"@btst/adapter-memory": "3.0.2-beta.0",
+		"@btst/adapter-memory": "3.0.2",
 		"better-auth": "1.7.30",
 		"@better-auth/core": "1.7.30",
 		"@better-auth/utils": "0.5.2",
@@ -772,7 +772,7 @@ function buildTanstackProjectFiles(
 		]),
 	);
 	const baseDependencies: Record<string, string> = {
-		"@btst/adapter-memory": "3.0.2-beta.0",
+		"@btst/adapter-memory": "3.0.2",
 		"better-auth": "1.7.30",
 		"@better-auth/core": "1.7.30",
 		"@better-auth/utils": "0.5.2",

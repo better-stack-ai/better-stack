@@ -34,7 +34,7 @@ export const AUTH_COHORT = Object.freeze({
 	"@better-auth/passkey": "1.7.30",
 	"@better-auth/utils": "0.5.2",
 	"@better-fetch/fetch": "1.3.3",
-	"@btst/db": "3.0.2-beta.0",
+	"@btst/db": "3.0.2",
 	"better-auth": "1.7.30",
 	"better-call": "1.4.6",
 });
@@ -51,7 +51,7 @@ function pickVersions(source, names) {
 }
 
 const TESTED_DEPENDENCY_VERSIONS = Object.freeze({
-	"@btst/adapter-memory": "3.0.2-beta.0",
+	"@btst/adapter-memory": "3.0.2",
 	"@ai-sdk/react": "4.0.159",
 	"@aws-sdk/client-s3": "3.1011.0",
 	// Exercise @btst/db's published exact peer contract explicitly. These are
@@ -578,7 +578,7 @@ export function createConsumerManifest({
 				"ui-builder",
 				"ecommerce",
 			].includes(fixture) || fixture.startsWith("media")
-				? { "@btst/adapter-memory": "3.0.2-beta.0" }
+				? { "@btst/adapter-memory": "3.0.2" }
 				: {}),
 			...(fixture === "media-s3"
 				? {
