@@ -166,6 +166,25 @@ reopen the dialog automatically. Keep URL-aware results routes on their existing
 router bindings. A controlled embedded dialog can use navigation-only bindings
 as in the example above; it does not need a custom router-state adapter.
 
+### Recover from a stalled search
+
+To set a time limit for each browser request, pass `requestTimeoutMs` on the
+provider that owns Search. Use a whole number of milliseconds from 1 to
+2,147,483,647. Leaving it out preserves the default with no Search deadline.
+
+```tsx
+<StackProvider stack={stack} overrides={{ search: { requestTimeoutMs: 10000 } }}>
+  {children}
+</StackProvider>
+```
+
+The timer runs from the start of the request through reading the response body.
+If time runs out, Search aborts the request. The dialog and results page show
+the existing error and **Retry search** button. Retrying keeps the query, sources
+and page and starts a new timer. The limit applies to `useSearch` and its views
+under this provider. It does not change the typing delay, server prefetch or
+other plugins. Searches sharing a pending cache entry share its original timer.
+
 ### Result and loading presentation
 
 `SearchInput` and `SearchDialog` accept `renderResult`, `renderLoading`, and `renderEmptyAction`.
