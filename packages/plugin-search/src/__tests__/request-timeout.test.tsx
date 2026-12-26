@@ -14,6 +14,7 @@ it.each(["request", "body", "unlimited"])(
 	"bounds Search only when configured and gives retry a new deadline (%s)",
 	async (phase) => {
 		vi.useFakeTimers();
+		const requestTimeoutMs = 500;
 		const queryClient = new QueryClient();
 		const stack = createClientStack({
 			api: { baseURL: "https://app.test", basePath: "/api/data" },
@@ -65,9 +66,7 @@ it.each(["request", "body", "unlimited"])(
 								setSearchParams: vi.fn(),
 							}}
 							overrides={
-								phase === "unlimited"
-									? {}
-									: { search: { requestTimeoutMs: 500 } }
+								phase === "unlimited" ? {} : { search: { requestTimeoutMs } }
 							}
 						>
 							<SearchPage />
@@ -75,7 +74,7 @@ it.each(["request", "body", "unlimited"])(
 					</QueryClientProvider>,
 				);
 			});
-			await advance(499);
+			await advance(requestTimeoutMs - 1);
 			expect(signals[0]?.aborted).toBe(false);
 			expect(host.querySelector('[role="status"]')?.textContent).toBe(
 				"Searching…",
@@ -94,7 +93,7 @@ it.each(["request", "body", "unlimited"])(
 				const retry = host.querySelector<HTMLButtonElement>("button");
 				expect(retry?.textContent).toBe("Retry search");
 				await act(async () => retry!.click());
-				await advance(499);
+				await advance(requestTimeoutMs - 1);
 				expect(fetch).toHaveBeenCalledTimes(attempt + 2);
 				expect(signals[attempt + 1].aborted).toBe(false);
 				await advance(2);
