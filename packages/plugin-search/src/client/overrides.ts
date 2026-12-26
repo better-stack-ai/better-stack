@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
 import type { SearchResult } from "../types";
 
-/** Presentation choices for the shared Search UI. */
+/** Provider options for browser Search. */
 export interface SearchPluginOverrides {
+	/** Deadline in milliseconds for each browser search, including the response body. Unset by default. */
+	requestTimeoutMs?: number;
 	/** Label above the results route. */
 	title?: string;
 	/** Search field prompt. */

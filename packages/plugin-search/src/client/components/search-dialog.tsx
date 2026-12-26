@@ -26,7 +26,7 @@ import { useSearchState } from "../hooks";
 
 /** Shared discovery options. Supplying sources fixes the allowed UI scope. */
 export interface SearchPresentationProps
-	extends SearchPluginOverrides,
+	extends Omit<SearchPluginOverrides, "requestTimeoutMs">,
 		SearchStateControl {
 	/** Fixed provider IDs; URL source filters cannot expand this selection. */
 	sources?: readonly string[];
