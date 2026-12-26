@@ -1033,11 +1033,12 @@ type GetContentTypesWithCounts = () => Promise<
 	Array<ReturnType<typeof serializeContentType> & { itemCount: number }>
 >;
 
-// Zod defaults skip validation. Check an omitted limit against the HTTP
-// ceiling before it can reach an operation with a higher ceiling.
-export function createBoundedListQuerySchema(maxPageSize?: number) {
+// Zod defaults skip validation. Check the default at each boundary so
+// a larger operation ceiling cannot admit an oversized HTTP page.
+export function createListQueryWithValidatedDefault(maxPageSize?: number) {
 	const schema = createListContentQuerySchema(maxPageSize);
-	return schema.extend({ limit: schema.shape.limit.prefault(20) });
+	const { limit } = schema.shape;
+	return schema.extend({ limit: limit.prefault(limit.parse(undefined)) });
 }
 
 export function createCMSOperations(
@@ -1269,7 +1270,7 @@ export function createCMSOperations(
 	const listQuerySchema =
 		options.maxListOperationPageSize === undefined
 			? createListContentQuerySchema(options.maxPageSize)
-			: createBoundedListQuerySchema(options.maxListOperationPageSize);
+			: createListQueryWithValidatedDefault(options.maxListOperationPageSize);
 	const paginationSchema = z.object({
 		limit: z.coerce
 			.number()

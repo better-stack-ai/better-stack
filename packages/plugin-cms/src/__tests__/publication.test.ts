@@ -93,13 +93,15 @@ function setup(
 			typeSlug,
 			body: { slug, data: { title: slug, status }, publishAt },
 		});
-	return { backend, ops, create, adapter: () => adapter };
+	const publicOps = backend.forRequest(new Request("http://localhost/api"))
+		.operations.cms;
+	return { backend, ops, publicOps, create, adapter: () => adapter };
 }
 
 describe("CMS scheduled publication", () => {
 	it("reads the same ordered public records in fewer scans with a larger server limit", async () => {
 		async function collect(maxListOperationPageSize?: number) {
-			const { backend, create, adapter } = setup(undefined, {
+			const { publicOps, create, adapter } = setup(undefined, {
 				maxPageSize: 2,
 				...(maxListOperationPageSize !== undefined && {
 					maxListOperationPageSize,
@@ -121,13 +123,11 @@ describe("CMS scheduled publication", () => {
 			}
 			await create("draft", "draft", null);
 			await create("future", "published", future);
-			const request = backend.forRequest(new Request("http://localhost/api"))
-				.operations.cms;
 			const reads = vi.spyOn(adapter(), "findMany");
 			const limit = maxListOperationPageSize ?? 2;
 			const slugs: string[] = [];
 			for (let offset = 0; offset < 5; offset += limit) {
-				const page = await request.listContentItems({
+				const page = await publicOps.listContentItems({
 					typeSlug: "article",
 					query: { view: "content", limit, offset, fields: ["title"] },
 				});
@@ -142,7 +142,7 @@ describe("CMS scheduled publication", () => {
 				([args]) => args.model === "contentItem",
 			).length;
 			await expect(
-				request.listContentItems({
+				publicOps.listContentItems({
 					typeSlug: "article",
 					query: { view: "content", limit: limit + 1 },
 				}),
@@ -157,22 +157,20 @@ describe("CMS scheduled publication", () => {
 	});
 
 	it("keeps authorization, publication and HTTP and relation ceilings with a larger server limit", async () => {
-		const { backend, create, ops } = setup(undefined, {
+		const { backend, publicOps, create, ops } = setup(undefined, {
 			maxPageSize: 2,
 			maxListOperationPageSize: 24,
 		});
 		const draft = await create("draft", "draft", null);
 		await create("future", "published", future);
-		const request = backend.forRequest(new Request("http://localhost/api"))
-			.operations.cms;
 		const list = () =>
-			request.listContentItems({
+			publicOps.listContentItems({
 				typeSlug: "article",
 				query: { view: "content", limit: 24 },
 			});
 		expect(await list()).toMatchObject({ limit: 24, total: 0 });
 		await expect(
-			request.listContentItems({ typeSlug: "article", query: { limit: 4 } }),
+			publicOps.listContentItems({ typeSlug: "article", query: { limit: 4 } }),
 		).rejects.toMatchObject({ statusCode: 401 });
 		const http = (query: string) =>
 			backend.handler(
@@ -237,6 +235,15 @@ describe("CMS scheduled publication", () => {
 			expect(() =>
 				cmsBackendPlugin({ contentTypes: [], maxListOperationPageSize }),
 			).toThrow(/maxListOperationPageSize/);
+		}
+		for (const maxPageSize of [0, -1, 1.5, NaN, Infinity]) {
+			expect(() =>
+				cmsBackendPlugin({
+					contentTypes: [],
+					maxPageSize,
+					maxListOperationPageSize: 2000,
+				}),
+			).toThrow(/maxPageSize/);
 		}
 	});
 

@@ -30,7 +30,7 @@ import {
 	CMSUpdateContentItemBodySchema,
 	CMSRevisionParamsSchema,
 	CMSRevisionsQuerySchema,
-	createBoundedListQuerySchema,
+	createListQueryWithValidatedDefault,
 	createCMSOperations,
 } from "./operations";
 import { CMS_QUERY_KEYS } from "./query-key-defs";
@@ -168,16 +168,18 @@ async function syncContentTypes(
 
 /** CMS backend plugin backed by one operation inventory for every transport. */
 export const cmsBackendPlugin = (config: CMSBackendConfig) => {
-	const { maxListOperationPageSize } = config;
-	if (
-		maxListOperationPageSize !== undefined &&
-		(!Number.isSafeInteger(maxListOperationPageSize) ||
-			maxListOperationPageSize < 1 ||
-			maxListOperationPageSize < (config.maxPageSize ?? DEFAULT_MAX_PAGE_SIZE))
-	) {
-		throw new TypeError(
-			"maxListOperationPageSize must be a positive safe integer at least as large as maxPageSize",
-		);
+	const { maxPageSize = DEFAULT_MAX_PAGE_SIZE, maxListOperationPageSize } =
+		config;
+	if (maxListOperationPageSize !== undefined) {
+		if (!Number.isSafeInteger(maxPageSize) || maxPageSize < 1)
+			throw new TypeError("maxPageSize must be a positive safe integer");
+		if (
+			!Number.isSafeInteger(maxListOperationPageSize) ||
+			maxListOperationPageSize < maxPageSize
+		)
+			throw new TypeError(
+				"maxListOperationPageSize must be a positive safe integer at least as large as maxPageSize",
+			);
 	}
 	for (const type of config.contentTypes) {
 		const policy = type.publication;
@@ -333,9 +335,7 @@ export const cmsBackendPlugin = (config: CMSBackendConfig) => {
 				...(maxListOperationPageSize !== undefined
 					? { maxListOperationPageSize }
 					: {}),
-				...(config.maxPageSize !== undefined
-					? { maxPageSize: config.maxPageSize }
-					: {}),
+				maxPageSize,
 				...(config.hooks ? { hooks: config.hooks as CMSBackendHooks } : {}),
 			}),
 
@@ -345,8 +345,8 @@ export const cmsBackendPlugin = (config: CMSBackendConfig) => {
 		}),
 
 		routes: (_adapter: Adapter, _context, operations) => {
-			const listQuerySchema = createBoundedListQuerySchema(
-				config.maxPageSize,
+			const listQuerySchema = createListQueryWithValidatedDefault(
+				maxPageSize,
 			).extend({ ...contentReadQuerySchema.shape, slugs: slugsQuerySchema });
 			const paginationSchema = z.object({
 				limit: z.coerce

@@ -1973,8 +1973,9 @@ const page = await myStack.forRequest(request).operations.cms.listContentItems({
 ```
 
 The override applies only to direct `listContentItems` calls on request and
-trusted operations. It must be a positive safe integer at least as large as
-`maxPageSize` and defaults to that value (1,000). HTTP, relation reads and raw
+trusted operations. It defaults to `maxPageSize` (1,000). With the override
+enabled, both limits must be positive safe integers and the server limit must be
+at least as large as `maxPageSize`. HTTP, relation reads and raw
 prefetch keep their existing ceiling. The default request is still 20 items.
 Send an explicit limit for ceilings below 20. Cap any client input forwarded to
 a direct call from your own endpoint.
