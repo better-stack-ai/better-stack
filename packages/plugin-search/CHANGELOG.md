@@ -1,5 +1,11 @@
 # @btst/plugin-search
 
+## 1.4.0
+
+### Minor Changes
+
+- 759b41d: Set `overrides.search.requestTimeoutMs` on `StackProvider` to abort a stalled browser search and offer Retry search. The optional deadline includes reading the response body. Each retry starts a fresh timer.
+
 ## 1.4.0-beta.0
 
 ### Minor Changes
