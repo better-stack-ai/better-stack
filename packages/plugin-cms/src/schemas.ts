@@ -55,12 +55,7 @@ export function createListContentQuerySchema(
 		slug: z.string().optional(),
 		slugs: exactSlugsSchema.optional(),
 		search: z.string().max(200).optional(),
-		limit: z.coerce
-			.number()
-			.min(1)
-			.max(maxPageSize)
-			.optional()
-			.default(Math.min(20, maxPageSize)),
+		limit: z.coerce.number().min(1).max(maxPageSize).optional().default(20),
 		offset: z.coerce.number().min(0).optional().default(0),
 	});
 }

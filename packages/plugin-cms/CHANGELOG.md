@@ -4,7 +4,7 @@
 
 ### Minor Changes
 
-- 95624fe: Set `maxListOperationPageSize` to request larger pages from server-side `listContentItems` calls while retaining the HTTP and relation limits. An omitted collection limit now respects a configured maximum below 20.
+- 95624fe: Set `maxListOperationPageSize` to request larger pages from server-side `listContentItems` calls while retaining the HTTP and relation limits.
 
 ## 1.3.1
 

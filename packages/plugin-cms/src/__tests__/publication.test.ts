@@ -97,39 +97,80 @@ function setup(
 }
 
 describe("CMS scheduled publication", () => {
-	it("allows larger direct list pages without expanding HTTP or relation limits", async () => {
-		const { backend, create, ops, adapter } = setup(undefined, {
+	it("reads the same ordered public records in fewer scans with a larger server limit", async () => {
+		async function collect(maxListOperationPageSize?: number) {
+			const { backend, create, adapter } = setup(undefined, {
+				maxPageSize: 2,
+				...(maxListOperationPageSize !== undefined && {
+					maxListOperationPageSize,
+				}),
+			});
+			for (const [index, slug] of [
+				"one",
+				"two",
+				"three",
+				"four",
+				"five",
+			].entries()) {
+				const item = await create(slug, "published", null);
+				await adapter().update({
+					model: "contentItem",
+					where: [{ field: "id", value: item.id }],
+					update: { createdAt: new Date(2025, 0, index + 1) },
+				});
+			}
+			await create("draft", "draft", null);
+			await create("future", "published", future);
+			const request = backend.forRequest(new Request("http://localhost/api"))
+				.operations.cms;
+			const reads = vi.spyOn(adapter(), "findMany");
+			const limit = maxListOperationPageSize ?? 2;
+			const slugs: string[] = [];
+			for (let offset = 0; offset < 5; offset += limit) {
+				const page = await request.listContentItems({
+					typeSlug: "article",
+					query: { view: "content", limit, offset, fields: ["title"] },
+				});
+				expect(page).toMatchObject({ total: 5, limit, offset });
+				expect(page.items).toHaveLength(Math.min(limit, 5 - offset));
+				for (const item of page.items) {
+					expect(item.parsedData).toEqual({ title: item.slug });
+					slugs.push(item.slug);
+				}
+			}
+			const scans = reads.mock.calls.filter(
+				([args]) => args.model === "contentItem",
+			).length;
+			await expect(
+				request.listContentItems({
+					typeSlug: "article",
+					query: { view: "content", limit: limit + 1 },
+				}),
+			).rejects.toThrow(z.ZodError);
+			return { slugs, scans };
+		}
+		const baseline = await collect();
+		expect(baseline.scans).toBe(3);
+		expect(baseline.slugs).toEqual(["five", "four", "three", "two", "one"]);
+		expect(await collect(4)).toEqual({ slugs: baseline.slugs, scans: 2 });
+		expect(await collect(5)).toEqual({ slugs: baseline.slugs, scans: 1 });
+	});
+
+	it("keeps authorization, publication and HTTP and relation ceilings with a larger server limit", async () => {
+		const { backend, create, ops } = setup(undefined, {
 			maxPageSize: 2,
 			maxListOperationPageSize: 24,
 		});
-		for (const slug of ["one", "two", "three", "four", "five"])
-			await create(slug, "published", null);
 		const draft = await create("draft", "draft", null);
 		await create("future", "published", future);
 		const request = backend.forRequest(new Request("http://localhost/api"))
 			.operations.cms;
-		const list = (limit: number, offset = 0) =>
+		const list = () =>
 			request.listContentItems({
 				typeSlug: "article",
-				query: { view: "content", limit, offset, fields: ["title"] },
+				query: { view: "content", limit: 24 },
 			});
-		const reads = vi.spyOn(adapter(), "findMany");
-		const scans = () =>
-			reads.mock.calls.filter(([args]) => args.model === "contentItem").length;
-		const small = [...(await list(2)).items, ...(await list(2, 2)).items];
-		expect(scans()).toBe(2);
-		reads.mockClear();
-		const page = await list(4);
-		expect(scans()).toBe(1);
-		expect(page).toEqual({ items: small, total: 5, limit: 4, offset: 0 });
-		const last = await list(4, 4);
-		expect(last.items).toHaveLength(1);
-		expect(
-			[...page.items, ...last.items].map((item) => item.slug).sort(),
-		).toEqual(["five", "four", "one", "three", "two"]);
-		expect(page.items[0]?.parsedData).toEqual({ title: page.items[0]?.slug });
-		expect(await list(24)).toMatchObject({ limit: 24, total: 5 });
-		await expect(list(25)).rejects.toThrow(z.ZodError);
+		expect(await list()).toMatchObject({ limit: 24, total: 0 });
 		await expect(
 			request.listContentItems({ typeSlug: "article", query: { limit: 4 } }),
 		).rejects.toMatchObject({ statusCode: 401 });
@@ -140,8 +181,20 @@ describe("CMS scheduled publication", () => {
 				),
 			);
 		expect((await http("&limit=3")).status).toBe(400);
-		expect((await (await http("&limit=2")).json()).items).toHaveLength(2);
-		expect(await (await http("")).json()).toMatchObject({ limit: 2, total: 5 });
+		expect((await http("&limit=2")).status).toBe(200);
+		expect((await http("")).status).toBe(400);
+		const qc = new QueryClient();
+		const params = { typeSlug: "article", view: "content" as const };
+		await backend.raw.cms.prefetchForRoute("contentList", qc, params);
+		expect(
+			qc.getQueryData(CMS_QUERY_KEYS.contentList({ ...params, limit: 20 })),
+		).toBeDefined();
+		await expect(
+			backend.raw.cms.prefetchForRoute("contentList", qc, {
+				...params,
+				limit: 3,
+			}),
+		).rejects.toThrow(z.ZodError);
 		await expect(
 			ops.listContentByRelation({
 				typeSlug: "article",
@@ -160,23 +213,19 @@ describe("CMS scheduled publication", () => {
 			id: draft.id,
 			body: { data: { title: "updated", status: "published" } },
 		});
-		expect(await list(4)).toMatchObject({ total: 6 });
+		expect(await list()).toMatchObject({
+			total: 1,
+			items: [{ slug: "draft" }],
+		});
 		expect(
 			await ops.listContentItems({
 				typeSlug: "article",
 				query: { limit: 4 },
 			}),
-		).toMatchObject({ total: 7, limit: 4 });
+		).toMatchObject({ total: 2, limit: 4 });
 	});
 
-	it("keeps the existing list ceiling by default and rejects invalid overrides", async () => {
-		const { ops } = setup(undefined, { maxPageSize: 40 });
-		await expect(
-			ops.listContentItems({
-				typeSlug: "article",
-				query: { limit: 41 },
-			}),
-		).rejects.toThrow(z.ZodError);
+	it("rejects invalid server limits at registration", async () => {
 		for (const maxListOperationPageSize of [
 			0,
 			999,

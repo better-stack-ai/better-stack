@@ -30,6 +30,7 @@ import {
 	CMSUpdateContentItemBodySchema,
 	CMSRevisionParamsSchema,
 	CMSRevisionsQuerySchema,
+	createBoundedListQuerySchema,
 	createCMSOperations,
 } from "./operations";
 import { CMS_QUERY_KEYS } from "./query-key-defs";
@@ -344,7 +345,7 @@ export const cmsBackendPlugin = (config: CMSBackendConfig) => {
 		}),
 
 		routes: (_adapter: Adapter, _context, operations) => {
-			const listQuerySchema = createListContentQuerySchema(
+			const listQuerySchema = createBoundedListQuerySchema(
 				config.maxPageSize,
 			).extend({ ...contentReadQuerySchema.shape, slugs: slugsQuerySchema });
 			const paginationSchema = z.object({
