@@ -147,6 +147,13 @@ describe("CMS scheduled publication", () => {
 					query: { view: "content", limit: limit + 1 },
 				}),
 			).rejects.toThrow(z.ZodError);
+			if (maxListOperationPageSize !== undefined)
+				await expect(
+					publicOps.listContentItems({
+						typeSlug: "article",
+						query: { view: "content" },
+					}),
+				).rejects.toThrow(z.ZodError);
 			return { slugs, scans };
 		}
 		const baseline = await collect();
@@ -169,6 +176,12 @@ describe("CMS scheduled publication", () => {
 				query: { view: "content", limit: 24 },
 			});
 		expect(await list()).toMatchObject({ limit: 24, total: 0 });
+		expect(
+			await publicOps.listContentItems({
+				typeSlug: "article",
+				query: { view: "content" },
+			}),
+		).toMatchObject({ limit: 20, total: 0 });
 		await expect(
 			publicOps.listContentItems({ typeSlug: "article", query: { limit: 4 } }),
 		).rejects.toMatchObject({ statusCode: 401 });
@@ -248,13 +261,11 @@ describe("CMS scheduled publication", () => {
 	});
 
 	it("filters collection reads by exact slugs before publication and pagination", async () => {
-		const { backend, create } = setup();
+		const { backend, create, publicOps: ops } = setup();
 		await create("chapter-one", "published", null);
 		await create("chapter-two", "published", null);
 		await create("chapter-twenty", "published", null);
 		await create("chapter-draft", "draft", null);
-		const ops = backend.forRequest(new Request("http://localhost/api"))
-			.operations.cms;
 		const slugs = [
 			"chapter-two",
 			"chapter-one",
@@ -294,13 +305,11 @@ describe("CMS scheduled publication", () => {
 	});
 
 	it("keeps outstanding schedules and private states out of public list/detail/search/SSG while editors retain access", async () => {
-		const { backend, ops, create, adapter } = setup();
+		const { backend, ops, publicOps, create, adapter } = setup();
 		const hidden = await create("future", "published", future);
 		await create("draft", "draft", null);
 		await create("overdue", "scheduled", due);
 		const visible = await create("visible", "published", null);
-		const publicOps = backend.forRequest(new Request("http://localhost/api"))
-			.operations.cms;
 		const page = await publicOps.listContentItems({
 			typeSlug: "article",
 			query: { view: "content", limit: 1 },

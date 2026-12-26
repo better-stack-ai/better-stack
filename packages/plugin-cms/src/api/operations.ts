@@ -1035,7 +1035,7 @@ type GetContentTypesWithCounts = () => Promise<
 
 // Zod defaults skip validation. Check the default at each boundary so
 // a larger operation ceiling cannot admit an oversized HTTP page.
-export function createListQueryWithValidatedDefault(maxPageSize?: number) {
+export function createListQueryWithValidatedDefault(maxPageSize: number) {
 	const schema = createListContentQuerySchema(maxPageSize);
 	const { limit } = schema.shape;
 	return schema.extend({ limit: limit.prefault(limit.parse(undefined)) });
