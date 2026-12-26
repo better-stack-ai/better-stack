@@ -15,7 +15,7 @@ import {
 	getContentItemBySlug,
 } from "../api";
 import { cmsPermissions } from "../permissions";
-import type { CMSBackendHooks } from "../types";
+import type { CMSBackendConfig, CMSBackendHooks } from "../types";
 
 const policy = {
 	stateField: "status",
@@ -28,7 +28,10 @@ const schema = z.object({
 });
 const due = "2020-01-01T10:00:00.000Z";
 const future = "2099-01-01T10:00:00.000Z";
-function setup(hooks?: CMSBackendHooks) {
+function setup(
+	hooks?: CMSBackendHooks,
+	limits?: Pick<CMSBackendConfig, "maxPageSize" | "maxListOperationPageSize">,
+) {
 	let adapter!: Adapter;
 	const authorization = defineAuthorization({
 		identity: z.object({ id: z.string() }),
@@ -74,6 +77,7 @@ function setup(hooks?: CMSBackendHooks) {
 					},
 					{ name: "Page", slug: "page", schema },
 				],
+				...limits,
 				hooks,
 			}),
 		},
@@ -93,6 +97,100 @@ function setup(hooks?: CMSBackendHooks) {
 }
 
 describe("CMS scheduled publication", () => {
+	it("allows larger direct list pages without expanding HTTP or relation limits", async () => {
+		const { backend, create, ops, adapter } = setup(undefined, {
+			maxPageSize: 2,
+			maxListOperationPageSize: 24,
+		});
+		for (const slug of ["one", "two", "three", "four", "five"])
+			await create(slug, "published", null);
+		const draft = await create("draft", "draft", null);
+		await create("future", "published", future);
+		const request = backend.forRequest(new Request("http://localhost/api"))
+			.operations.cms;
+		const list = (limit: number, offset = 0) =>
+			request.listContentItems({
+				typeSlug: "article",
+				query: { view: "content", limit, offset, fields: ["title"] },
+			});
+		const reads = vi.spyOn(adapter(), "findMany");
+		const scans = () =>
+			reads.mock.calls.filter(([args]) => args.model === "contentItem").length;
+		const small = [...(await list(2)).items, ...(await list(2, 2)).items];
+		expect(scans()).toBe(2);
+		reads.mockClear();
+		const page = await list(4);
+		expect(scans()).toBe(1);
+		expect(page).toEqual({ items: small, total: 5, limit: 4, offset: 0 });
+		const last = await list(4, 4);
+		expect(last.items).toHaveLength(1);
+		expect(
+			[...page.items, ...last.items].map((item) => item.slug).sort(),
+		).toEqual(["five", "four", "one", "three", "two"]);
+		expect(page.items[0]?.parsedData).toEqual({ title: page.items[0]?.slug });
+		expect(await list(24)).toMatchObject({ limit: 24, total: 5 });
+		await expect(list(25)).rejects.toThrow(z.ZodError);
+		await expect(
+			request.listContentItems({ typeSlug: "article", query: { limit: 4 } }),
+		).rejects.toMatchObject({ statusCode: 401 });
+		const http = (query: string) =>
+			backend.handler(
+				new Request(
+					"http://localhost/api/content/article?view=content" + query,
+				),
+			);
+		expect((await http("&limit=3")).status).toBe(400);
+		expect((await (await http("&limit=2")).json()).items).toHaveLength(2);
+		expect(await (await http("")).json()).toMatchObject({ limit: 2, total: 5 });
+		await expect(
+			ops.listContentByRelation({
+				typeSlug: "article",
+				query: { field: "related", targetId: draft.id, limit: 3 },
+			}),
+		).rejects.toThrow(z.ZodError);
+		await expect(
+			ops.listInverseRelationItems({
+				slug: "page",
+				sourceType: "article",
+				query: { itemId: draft.id, fieldName: "related", limit: 3 },
+			}),
+		).rejects.toThrow(z.ZodError);
+		await ops.updateContentItem({
+			typeSlug: "article",
+			id: draft.id,
+			body: { data: { title: "updated", status: "published" } },
+		});
+		expect(await list(4)).toMatchObject({ total: 6 });
+		expect(
+			await ops.listContentItems({
+				typeSlug: "article",
+				query: { limit: 4 },
+			}),
+		).toMatchObject({ total: 7, limit: 4 });
+	});
+
+	it("keeps the existing list ceiling by default and rejects invalid overrides", async () => {
+		const { ops } = setup(undefined, { maxPageSize: 40 });
+		await expect(
+			ops.listContentItems({
+				typeSlug: "article",
+				query: { limit: 41 },
+			}),
+		).rejects.toThrow(z.ZodError);
+		for (const maxListOperationPageSize of [
+			0,
+			999,
+			1000.5,
+			NaN,
+			Infinity,
+			Number.MAX_SAFE_INTEGER + 1,
+		]) {
+			expect(() =>
+				cmsBackendPlugin({ contentTypes: [], maxListOperationPageSize }),
+			).toThrow(/maxListOperationPageSize/);
+		}
+	});
+
 	it("filters collection reads by exact slugs before publication and pagination", async () => {
 		const { backend, create } = setup();
 		await create("chapter-one", "published", null);

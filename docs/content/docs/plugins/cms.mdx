@@ -1951,6 +1951,39 @@ await myStack.forRequest(request).operations.cms.createContentItem({
 
 Standalone getters and `createCMSContentItem(adapter, ...)` remain lower-level adapter primitives for plugin internals and migrations whose caller intentionally owns validation and lifecycle composition.
 
+### Larger server pages
+
+This option requires the CMS 1.4 beta. Keep the stable version above for normal
+installs. To try the new option, run
+`pnpm add --save-exact @btst/plugin-cms@1.4.0-beta.0`.
+The CLI installation set still selects 1.3.1 when it includes CMS.
+
+A publication-filtered collection is scanned before the operation slices the
+requested page. Building an index with two pages can scan the collection twice.
+To fetch more records in one server call while keeping the HTTP cap, configure
+a larger `maxListOperationPageSize` and request an explicit `limit`:
+
+```ts
+const cms = cmsBackendPlugin({ contentTypes, maxListOperationPageSize: 2000 })
+// Register cms in the stack, then read on the server.
+const page = await myStack.forRequest(request).operations.cms.listContentItems({
+  typeSlug: "posts",
+  query: { view: "content", fields: ["title"], limit: 2000 },
+})
+```
+
+The override applies only to direct `listContentItems` calls on request and
+trusted operations. It must be a positive safe integer at least as large as
+`maxPageSize` and defaults to that value (1,000). HTTP, relation reads and raw
+prefetch keep their existing ceiling. A collection list without a limit requests
+20 items or the applicable ceiling if smaller. Cap any client input forwarded to
+a direct call from your own endpoint.
+
+Authorization, publication rules and the 100-slug maximum still apply. Larger
+pages can use more memory. A single call may read several database batches.
+If more items remain, advance `offset` by the returned count and stop at
+`total` or an empty page.
+
 ### Trusted slug and complete relationship reads
 
 `getContentItemBySlug(adapter, typeSlug, slug)` is a standalone getter, not a

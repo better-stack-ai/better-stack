@@ -167,6 +167,17 @@ async function syncContentTypes(
 
 /** CMS backend plugin backed by one operation inventory for every transport. */
 export const cmsBackendPlugin = (config: CMSBackendConfig) => {
+	const { maxListOperationPageSize } = config;
+	if (
+		maxListOperationPageSize !== undefined &&
+		(!Number.isSafeInteger(maxListOperationPageSize) ||
+			maxListOperationPageSize < 1 ||
+			maxListOperationPageSize < (config.maxPageSize ?? DEFAULT_MAX_PAGE_SIZE))
+	) {
+		throw new TypeError(
+			"maxListOperationPageSize must be a positive safe integer at least as large as maxPageSize",
+		);
+	}
 	for (const type of config.contentTypes) {
 		const policy = type.publication;
 		if (!policy) continue;
@@ -318,6 +329,9 @@ export const cmsBackendPlugin = (config: CMSBackendConfig) => {
 				ensureSynced: () => ensureSynced(adapter),
 				contentTypes: config.contentTypes,
 				getContentTypesWithCounts: () => getContentTypesWithCounts(adapter),
+				...(maxListOperationPageSize !== undefined
+					? { maxListOperationPageSize }
+					: {}),
 				...(config.maxPageSize !== undefined
 					? { maxPageSize: config.maxPageSize }
 					: {}),

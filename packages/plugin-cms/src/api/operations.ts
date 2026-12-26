@@ -1038,6 +1038,7 @@ export function createCMSOperations(
 		ensureSynced: EnsureSynced;
 		getContentTypesWithCounts: GetContentTypesWithCounts;
 		maxPageSize?: number;
+		maxListOperationPageSize?: number;
 		contentTypes?: ContentTypeConfig[];
 		hooks?: CMSBackendHooks;
 	},
@@ -1256,7 +1257,9 @@ export function createCMSOperations(
 		if (!current) throw staleRecordError();
 		assertRecordFacts(current, authorized);
 	};
-	const listQuerySchema = createListContentQuerySchema(options.maxPageSize);
+	const listQuerySchema = createListContentQuerySchema(
+		options.maxListOperationPageSize ?? options.maxPageSize,
+	);
 	const paginationSchema = z.object({
 		limit: z.coerce
 			.number()
