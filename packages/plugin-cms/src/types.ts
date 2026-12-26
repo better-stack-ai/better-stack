@@ -533,4 +533,11 @@ export interface CMSBackendConfig {
 	 * @default 1000
 	 */
 	maxPageSize?: number;
+	/**
+	 * Optional higher limit for direct server calls to `listContentItems` on
+	 * request and trusted operations. Defaults to `maxPageSize`. This does not
+	 * raise HTTP, relation or prefetch limits. Bound client-supplied limits
+	 * yourself when exposing a custom endpoint.
+	 */
+	maxListOperationPageSize?: number;
 }

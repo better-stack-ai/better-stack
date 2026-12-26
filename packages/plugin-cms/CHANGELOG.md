@@ -1,5 +1,11 @@
 # @btst/plugin-cms
 
+## 1.4.0-beta.0
+
+### Minor Changes
+
+- 95624fe: Set `maxListOperationPageSize` to request larger pages from server-side `listContentItems` calls while retaining the HTTP and relation limits.
+
 ## 1.3.1
 
 ### Patch Changes

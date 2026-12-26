@@ -17,6 +17,7 @@ import {
 	contentReadOptionsSchema,
 } from "../schemas";
 import type {
+	CMSBackendConfig,
 	CMSBackendHooks,
 	ContentTypeConfig,
 	CMSReadOptions,
@@ -1032,12 +1033,22 @@ type GetContentTypesWithCounts = () => Promise<
 	Array<ReturnType<typeof serializeContentType> & { itemCount: number }>
 >;
 
+// Zod defaults skip validation. Check the default at each boundary so
+// a larger operation ceiling cannot admit an oversized HTTP page.
+export function createListQueryWithValidatedDefault(maxPageSize: number) {
+	const schema = createListContentQuerySchema(maxPageSize);
+	const { limit } = schema.shape;
+	return schema.extend({ limit: limit.prefault(limit.parse(undefined)) });
+}
+
 export function createCMSOperations(
 	adapter: Adapter,
-	options: {
+	options: Pick<
+		CMSBackendConfig,
+		"maxPageSize" | "maxListOperationPageSize"
+	> & {
 		ensureSynced: EnsureSynced;
 		getContentTypesWithCounts: GetContentTypesWithCounts;
-		maxPageSize?: number;
 		contentTypes?: ContentTypeConfig[];
 		hooks?: CMSBackendHooks;
 	},
@@ -1256,7 +1267,10 @@ export function createCMSOperations(
 		if (!current) throw staleRecordError();
 		assertRecordFacts(current, authorized);
 	};
-	const listQuerySchema = createListContentQuerySchema(options.maxPageSize);
+	const listQuerySchema =
+		options.maxListOperationPageSize === undefined
+			? createListContentQuerySchema(options.maxPageSize)
+			: createListQueryWithValidatedDefault(options.maxListOperationPageSize);
 	const paginationSchema = z.object({
 		limit: z.coerce
 			.number()

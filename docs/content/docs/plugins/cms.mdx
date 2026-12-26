@@ -1951,6 +1951,41 @@ await myStack.forRequest(request).operations.cms.createContentItem({
 
 Standalone getters and `createCMSContentItem(adapter, ...)` remain lower-level adapter primitives for plugin internals and migrations whose caller intentionally owns validation and lifecycle composition.
 
+### Larger server pages
+
+This option requires the CMS 1.4 beta. Keep the stable version above for normal
+installs. To try the new option, run
+`pnpm add --save-exact @btst/plugin-cms@1.4.0-beta.0`.
+The CLI installation set still selects 1.3.1 when it includes CMS.
+
+A publication-filtered collection is scanned before the operation slices the
+requested page. Building an index with two pages can scan the collection twice.
+To fetch more records in one server call while keeping the HTTP cap, configure
+a larger `maxListOperationPageSize` and request an explicit `limit`:
+
+```ts
+const cms = cmsBackendPlugin({ contentTypes, maxListOperationPageSize: 2000 })
+// Register cms in the stack, then read on the server.
+const page = await myStack.forRequest(request).operations.cms.listContentItems({
+  typeSlug: "posts",
+  query: { view: "content", fields: ["title"], limit: 2000 },
+})
+```
+
+The override applies only to direct `listContentItems` calls on request and
+trusted operations. It defaults to `maxPageSize` (1,000). With the override
+enabled, both limits must be positive safe integers and the server limit must be
+at least as large as `maxPageSize`. HTTP, relation reads and raw
+prefetch keep their existing ceiling. The default request is still 20 items.
+Send an explicit limit for ceilings below 20. Cap any client input forwarded to
+a direct call from your own endpoint.
+
+Request operations enforce authorization. Trusted operations bypass authorization.
+On types with a publication policy, use `view: "content"` to filter unpublished
+records. The 100-slug maximum still applies. Larger pages can use more memory. A single call may read several database batches.
+If more items remain, advance `offset` by the returned count and stop at
+`total` or an empty page.
+
 ### Trusted slug and complete relationship reads
 
 `getContentItemBySlug(adapter, typeSlug, slug)` is a standalone getter, not a

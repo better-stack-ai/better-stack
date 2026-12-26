@@ -30,6 +30,7 @@ import {
 	CMSUpdateContentItemBodySchema,
 	CMSRevisionParamsSchema,
 	CMSRevisionsQuerySchema,
+	createListQueryWithValidatedDefault,
 	createCMSOperations,
 } from "./operations";
 import { CMS_QUERY_KEYS } from "./query-key-defs";
@@ -167,6 +168,19 @@ async function syncContentTypes(
 
 /** CMS backend plugin backed by one operation inventory for every transport. */
 export const cmsBackendPlugin = (config: CMSBackendConfig) => {
+	const { maxPageSize = DEFAULT_MAX_PAGE_SIZE, maxListOperationPageSize } =
+		config;
+	if (maxListOperationPageSize !== undefined) {
+		if (!Number.isSafeInteger(maxPageSize) || maxPageSize < 1)
+			throw new TypeError("maxPageSize must be a positive safe integer");
+		if (
+			!Number.isSafeInteger(maxListOperationPageSize) ||
+			maxListOperationPageSize < maxPageSize
+		)
+			throw new TypeError(
+				"maxListOperationPageSize must be a positive safe integer at least as large as maxPageSize",
+			);
+	}
 	for (const type of config.contentTypes) {
 		const policy = type.publication;
 		if (!policy) continue;
@@ -318,9 +332,10 @@ export const cmsBackendPlugin = (config: CMSBackendConfig) => {
 				ensureSynced: () => ensureSynced(adapter),
 				contentTypes: config.contentTypes,
 				getContentTypesWithCounts: () => getContentTypesWithCounts(adapter),
-				...(config.maxPageSize !== undefined
-					? { maxPageSize: config.maxPageSize }
+				...(maxListOperationPageSize !== undefined
+					? { maxListOperationPageSize }
 					: {}),
+				maxPageSize,
 				...(config.hooks ? { hooks: config.hooks as CMSBackendHooks } : {}),
 			}),
 
@@ -330,8 +345,8 @@ export const cmsBackendPlugin = (config: CMSBackendConfig) => {
 		}),
 
 		routes: (_adapter: Adapter, _context, operations) => {
-			const listQuerySchema = createListContentQuerySchema(
-				config.maxPageSize,
+			const listQuerySchema = createListQueryWithValidatedDefault(
+				maxPageSize,
 			).extend({ ...contentReadQuerySchema.shape, slugs: slugsQuerySchema });
 			const paginationSchema = z.object({
 				limit: z.coerce
