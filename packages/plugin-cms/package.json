@@ -1,6 +1,6 @@
 {
   "name": "@btst/plugin-cms",
-  "version": "1.4.1-beta.0",
+  "version": "1.4.1",
   "type": "module",
   "description": "CMS plugin for the BTST core runtime.",
   "license": "MIT",
