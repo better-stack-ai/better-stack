@@ -1983,6 +1983,10 @@ a direct call from your own endpoint.
 Request operations enforce authorization. Trusted operations bypass authorization.
 On types with a publication policy, use `view: "content"` to filter unpublished
 records. The 100-slug maximum still applies. Larger pages can use more memory. A single call may read several database batches.
+With a publication policy, public collections return the newest records first.
+Records with the same creation time retain the database's ascending ID order.
+This keeps page boundaries stable for a fixed collection. If records change
+during a scan, start again to read the updated collection.
 If more items remain, advance `offset` by the returned count and stop at
 `total` or an empty page.
 

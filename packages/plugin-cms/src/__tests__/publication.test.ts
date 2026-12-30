@@ -99,6 +99,51 @@ function setup(
 }
 
 describe("CMS scheduled publication", () => {
+	it("keeps published search pages complete across a batch of tied creation times", async () => {
+		const { create, adapter } = setup();
+		await create("seed", "draft", null);
+		const rows = Array.from({ length: 1002 }, (_, index) => {
+			const id = String(index).padStart(4, "0");
+			return {
+				id,
+				slug: id,
+				data: JSON.stringify({
+					title: index >= 998 ? "Match" : "Other",
+					status: index === 998 ? "draft" : "published",
+				}),
+				createdAt: new Date(index === 1001 ? 2000 : 1000),
+				updatedAt: new Date(2000),
+			};
+		});
+		const db = adapter();
+		vi.spyOn(db, "findMany").mockImplementation(
+			async ({ sortBy, offset = 0, limit = rows.length }) => {
+				const batch = [...rows];
+				if (sortBy?.field === "createdAt") {
+					// The database can return tied rows in either order on each read.
+					batch.unshift(batch.pop()!);
+					if (offset) [batch[999], batch[1000]] = [batch[1000]!, batch[999]!];
+				} else {
+					expect(sortBy).toEqual({ field: "id", direction: "asc" });
+				}
+				return batch.slice(offset, offset + limit);
+			},
+		);
+
+		const read = (offset: number) =>
+			getAllContentItems(
+				db,
+				"article",
+				{ view: "content", search: "match", limit: 2, offset },
+				policy,
+			);
+		const first = await read(0);
+		const second = await read(2);
+		expect(first.total).toBe(3);
+		expect(first.items.map((item) => item.id)).toEqual(["1001", "0999"]);
+		expect(second.items.map((item) => item.id)).toEqual(["1000"]);
+	});
+
 	it("reads the same ordered public records in fewer scans with a larger server limit", async () => {
 		async function collect(maxListOperationPageSize?: number) {
 			const { publicOps, create, adapter } = setup(undefined, {

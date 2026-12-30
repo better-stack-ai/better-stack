@@ -309,8 +309,7 @@ export async function getAllContentItems<
 	// string, so the adapter cannot match individual field values. All other
 	// filters above are pushed to DB; when searching, pagination happens
 	// after the in-memory pass so `total` reflects the filtered set.
-	// The DB scan is capped at DEFAULT_MAX_PAGE_SIZE to bound memory use;
-	// items beyond the cap are not searched.
+	// Only types without a publication policy cap search at one database batch.
 	const search = params?.search?.trim();
 	const needsInMemoryFilter = !!search || !!publication;
 
@@ -329,7 +328,10 @@ export async function getAllContentItems<
 			where: whereConditions,
 			limit: !needsInMemoryFilter ? params?.limit : DEFAULT_MAX_PAGE_SIZE,
 			offset: needsInMemoryFilter ? scanOffset : params?.offset,
-			sortBy: { field: "createdAt", direction: "desc" },
+			// Imports can share a timestamp. Use a unique order across batches.
+			sortBy: publication
+				? { field: "id", direction: "asc" }
+				: { field: "createdAt", direction: "desc" },
 			join: { contentType: true },
 		});
 		items.push(...batch);
@@ -338,9 +340,13 @@ export async function getAllContentItems<
 		if (!publication || batch.length < DEFAULT_MAX_PAGE_SIZE) break;
 	}
 
-	let result = items
-		.filter((item) => !publication || isPublishedContent(item, publication))
-		.map(serializeContentItemWithType);
+	// Stable sort keeps the adapter's ID order for equal creation times.
+	const visible = publication
+		? items
+				.filter((item) => isPublishedContent(item, publication))
+				.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+		: items;
+	let result = visible.map(serializeContentItemWithType);
 
 	if (needsInMemoryFilter) {
 		const searchLower = search?.toLowerCase();
